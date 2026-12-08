@@ -154,27 +154,28 @@
     <!-- Add Log Modal -->
     <div id="addLogModal" class="modal-backdrop" hidden>
       <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="addLogTitle">
-        <h3 id="addLogTitle" class="modal-title">Thêm log điểm</h3>
+        <h3 id="addLogTitle" class="modal-title">Thêm ghi chú (Log)</h3>
+        <p class="modal-desc">Chỉ thêm ghi chú hiển thị trong nhật ký, không làm thay đổi điểm hiện tại của thành viên.</p>
         <label class="field-label" for="addLogMember">Thành viên</label>
         <select id="addLogMember" class="select full-width"></select>
 
-        <div class="field-label" style="margin-top: 12px;">Chọn nhanh</div>
+        <div class="field-label" style="margin-top: 12px;">Mẫu ghi chú nhanh</div>
         <div class="chip-row" id="addLogPresets">
-          <button class="chip" type="button" data-delta="10" data-reason="Làm bài / Xung phong">+10 Xung phong</button>
-          <button class="chip" type="button" data-delta="-10" data-reason="Đi trễ">−10 Đi trễ</button>
-          <button class="chip" type="button" data-delta="-10" data-reason="Bị nhắc">−10 Bị nhắc</button>
-          <button class="chip" type="button" data-delta="-20" data-reason="Không làm bài">−20 Không bài</button>
-          <button class="chip" type="button" data-delta="-30" data-reason="Không thuộc bài">−30 Thuộc bài</button>
+          <button class="chip" type="button" data-delta="0" data-reason="Làm bài / Xung phong">Xung phong</button>
+          <button class="chip" type="button" data-delta="0" data-reason="Đi trễ">Đi trễ</button>
+          <button class="chip" type="button" data-delta="0" data-reason="Bị nhắc">Bị nhắc</button>
+          <button class="chip" type="button" data-delta="0" data-reason="Không làm bài">Không bài</button>
+          <button class="chip" type="button" data-delta="0" data-reason="Nhắc nhở chung">Nhắc nhở</button>
         </div>
 
         <div class="modal-row">
           <div style="flex: 0 0 110px;">
-            <label class="field-label" for="addLogDelta">Số điểm</label>
-            <input id="addLogDelta" class="input full-width" type="number" placeholder="+10 / -10" />
+            <label class="field-label" for="addLogDelta">Nhãn điểm</label>
+            <input id="addLogDelta" class="input full-width" type="number" placeholder="0 (ghi chú)" />
           </div>
           <div style="flex: 1;">
-            <label class="field-label" for="addLogReason">Lý do</label>
-            <input id="addLogReason" class="input full-width" type="text" placeholder="Nhập lý do..." />
+            <label class="field-label" for="addLogReason">Nội dung ghi chú</label>
+            <input id="addLogReason" class="input full-width" type="text" placeholder="Nhập ghi chú..." />
           </div>
         </div>
 

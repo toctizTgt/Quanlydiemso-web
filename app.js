@@ -139,7 +139,8 @@
         delta: l.delta,
         reason: l.reason,
         created_at: l.createdAt,
-        timestampMs: l.timestampMs
+        timestampMs: l.timestampMs,
+        noteOnly: Boolean(l.noteOnly)
       })),
       weeks: state.data.weeks
     };
@@ -207,7 +208,8 @@
         delta: Number(l.delta ?? 0),
         reason: String(l.reason || ""),
         createdAt: String(l.created_at ?? l.createdAt ?? ""),
-        timestampMs: Number(l.timestampMs ?? 0)
+        timestampMs: Number(l.timestampMs ?? 0),
+        noteOnly: Boolean(l.noteOnly)
       })),
       weeks
     };
@@ -248,7 +250,7 @@
     const todayMs = startOfTodayMs();
     const todayMap = new Map();
     for (const l of d.logs) {
-      if (l.timestampMs >= todayMs) {
+      if (!l.noteOnly && l.timestampMs >= todayMs) {
         todayMap.set(l.memberId, (todayMap.get(l.memberId) || 0) + l.delta);
       }
     }
@@ -328,16 +330,21 @@
       return;
     }
 
-    container.innerHTML = filtered.slice(0, 200).map((l) => `
+    container.innerHTML = filtered.slice(0, 200).map((l) => {
+      const deltaBadge = l.noteOnly
+        ? `<span class="pill">${l.delta ? `Ghi chú ${fmtSigned(l.delta)}` : "Ghi chú"}</span>`
+        : `<div class="log-delta ${l.delta > 0 ? "score-pos" : "score-neg"}">${fmtSigned(l.delta)}</div>`;
+      return `
       <div class="log-row">
         <div class="log-main">
           <div class="log-title"><strong>${escapeHtml(l.memberName)}</strong> · ${escapeHtml(l.reason)}</div>
           <div class="log-time">${escapeHtml(l.createdAt)}</div>
         </div>
-        <div class="log-delta ${l.delta > 0 ? "score-pos" : "score-neg"}">${fmtSigned(l.delta)}</div>
+        ${deltaBadge}
         ${isAdmin ? `<button class="btn-del-log" type="button" data-log-id="${l.id}">Xóa</button>` : ""}
       </div>
-    `).join("");
+    `;
+    }).join("");
 
     if (isAdmin) {
       container.querySelectorAll(".btn-del-log").forEach((btn) => {
@@ -350,8 +357,6 @@
     const idx = state.data.logs.findIndex((l) => String(l.id) === String(logId));
     if (idx < 0) return;
     const target = state.data.logs[idx];
-    const member = state.data.members.find((m) => m.id === target.memberId);
-    if (member) member.score -= target.delta;
     state.data.logs.splice(idx, 1);
     state.data.syncedAt = formatNowLabel();
     state.data.syncedAtMs = Date.now();
@@ -359,8 +364,8 @@
     renderAll();
 
     try {
-      await pushDataToGitHub(`Delete log (${target.memberName})`);
-      showToast("Đã xóa log & cập nhật Web");
+      await pushDataToGitHub(`Delete note log (${target.memberName})`);
+      showToast("Đã xóa ghi chú & cập nhật Web");
     } catch (err) {
       showToast(`Lỗi lưu Web: ${err.message}`);
     }
@@ -372,8 +377,8 @@
     const total = sorted.reduce((s, m) => s + m.score, 0);
     const avg = sorted.length ? (total / sorted.length).toFixed(1) : "0.0";
     const top = sorted[0];
-    const posTurns = d.logs.filter((l) => l.delta > 0).length;
-    const negTurns = d.logs.filter((l) => l.delta < 0).length;
+    const posTurns = d.logs.filter((l) => !l.noteOnly && l.delta > 0).length;
+    const negTurns = d.logs.filter((l) => !l.noteOnly && l.delta < 0).length;
 
     const kpiTotal = $("kpiTotal");
     kpiTotal.textContent = `${fmtSigned(total)} đ`;
@@ -405,8 +410,8 @@
     }).join("");
 
     $("rankTableBody").innerHTML = sorted.map((m, idx) => {
-      const cp = d.logs.filter((l) => l.memberId === m.id && l.delta > 0).length;
-      const cn = d.logs.filter((l) => l.memberId === m.id && l.delta < 0).length;
+      const cp = d.logs.filter((l) => !l.noteOnly && l.memberId === m.id && l.delta > 0).length;
+      const cn = d.logs.filter((l) => !l.noteOnly && l.memberId === m.id && l.delta < 0).length;
       return `
         <tr>
           <td>${idx + 1}</td>
@@ -480,9 +485,10 @@
 
   function openAddLogModal() {
     if (!state.data || !state.data.members.length) return;
-    $("addLogDelta").value = "10";
-    $("addLogReason").value = "Làm bài / Xung phong";
+    $("addLogDelta").value = "0";
+    $("addLogReason").value = "";
     $("addLogModal").hidden = false;
+    $("addLogReason").focus();
   }
 
   function bindEvents() {
@@ -624,10 +630,15 @@
 
     $("btnAddLogSave").addEventListener("click", async () => {
       const memberId = Number($("addLogMember").value);
-      const delta = Number($("addLogDelta").value);
-      const reason = $("addLogReason").value.trim() || "Khác";
-      if (!Number.isFinite(delta) || delta === 0) {
-        showToast("Số điểm phải khác 0");
+      const rawDelta = $("addLogDelta").value.trim();
+      const delta = rawDelta === "" ? 0 : Number(rawDelta);
+      const reason = $("addLogReason").value.trim();
+      if (!reason) {
+        showToast("Vui lòng nhập nội dung ghi chú");
+        return;
+      }
+      if (!Number.isFinite(delta)) {
+        showToast("Nhãn điểm không hợp lệ");
         return;
       }
       const member = state.data.members.find((m) => m.id === memberId);
@@ -639,7 +650,6 @@
 
       const nowMs = Date.now();
       const nowLabel = formatNowLabel(new Date(nowMs));
-      member.score += delta;
       state.data.logs.unshift({
         id: nowMs,
         memberId: member.id,
@@ -647,7 +657,8 @@
         delta,
         reason,
         createdAt: nowLabel,
-        timestampMs: nowMs
+        timestampMs: nowMs,
+        noteOnly: true
       });
       state.data.syncedAt = nowLabel;
       state.data.syncedAtMs = nowMs;
@@ -655,9 +666,9 @@
       renderAll();
 
       try {
-        await pushDataToGitHub(`Add log: ${member.name} (${fmtSigned(delta)})`);
+        await pushDataToGitHub(`Add note log: ${member.name}`);
         $("addLogModal").hidden = true;
-        showToast(`Đã thêm log (${member.name} ${fmtSigned(delta)}) & gửi lên Web`);
+        showToast(`Đã thêm ghi chú (${member.name}) & gửi lên Web`);
       } catch (err) {
         showToast(`Lỗi gửi lên Web: ${err.message}`);
       } finally {
