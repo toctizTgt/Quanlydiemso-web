@@ -4,242 +4,274 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Sổ Điểm — Bảng điểm trực tuyến</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <div class="app-shell">
-    <header class="topbar">
-      <div class="topbar-left">
-        <span class="group-badge" id="groupName">Tổ 6</span>
-        <span class="sync-pill" id="syncStatus">Đang tải...</span>
-      </div>
-      <div class="topbar-actions">
-        <button class="btn-ghost" id="btnRefresh" type="button" title="Tải lại dữ liệu từ Web">Làm mới</button>
-        <label class="btn-ghost file-btn" for="jsonFileInput" title="Nhập file .json từ điện thoại">Nhập JSON</label>
-        <input id="jsonFileInput" type="file" accept=".json,application/json" hidden />
-        <button class="btn-ghost" id="btnThemeToggle" type="button" title="Đổi giao diện Sáng / Tối">Tối</button>
-        <button class="btn-ghost" id="btnAdminAuth" type="button">Đăng nhập Admin</button>
-      </div>
-    </header>
+  <div class="canvas-frame">
+    <div class="outer-meta">
+      <span class="outer-tag">SỔ ĐIỂM TRỰC TUYẾN</span>
+      <span class="outer-plus">+</span>
+      <span class="outer-tag" id="syncStatus">Đang tải...</span>
+    </div>
 
-    <section class="summary-strip" aria-label="Tổng quan sổ điểm">
-      <div class="summary-main">
-        <div class="summary-label">Tổng điểm hiện tại</div>
-        <div class="summary-score" id="totalScore">0 đ</div>
-        <div class="summary-meta" id="summaryMeta">0 thành viên</div>
-      </div>
-      <div class="summary-goal">
-        <div class="goal-head">
-          <span>Mục tiêu tuần</span>
-          <strong id="goalText">0 / 100 đ</strong>
-        </div>
-        <div class="goal-track">
-          <div class="goal-fill" id="goalFill" style="width: 0%"></div>
-        </div>
-      </div>
-    </section>
-
-    <nav class="tabs" role="tablist">
-      <button class="tab active" data-tab="scoreboard" role="tab" aria-selected="true">Bảng điểm</button>
-      <button class="tab" data-tab="logs" role="tab" aria-selected="false">Nhật ký <span class="tab-count" id="logsCount">0</span></button>
-      <button class="tab" data-tab="stats" role="tab" aria-selected="false">Thống kê</button>
-      <button class="tab" data-tab="forum" role="tab" aria-selected="false">Diễn đàn <span class="tab-count" id="forumCount">0</span></button>
-    </nav>
-
-    <main>
-      <!-- Tab 1: Scoreboard -->
-      <section id="tab-scoreboard" class="tab-panel active">
-        <div class="toolbar">
-          <input id="memberSearch" class="input" type="search" placeholder="Tìm thành viên..." />
-          <select id="sortSelect" class="select" aria-label="Sắp xếp">
-            <option value="default">Mặc định</option>
-            <option value="desc">Cao → Thấp</option>
-            <option value="asc">Thấp → Cao</option>
-          </select>
-          <div class="toolbar-spacer"></div>
-          <button class="btn-primary admin-only" id="btnAddLogTop" type="button" hidden>+ Thêm log</button>
-          <button class="btn-subtle" id="btnCopyReport" type="button">Copy báo cáo</button>
-          <button class="btn-subtle" id="btnExportCsv" type="button">Xuất CSV</button>
-        </div>
-
-        <div class="ledger-list" id="memberList"></div>
-      </section>
-
-      <!-- Tab 2: Logs -->
-      <section id="tab-logs" class="tab-panel">
-        <div class="toolbar">
-          <input id="logSearch" class="input" type="search" placeholder="Tìm theo tên hoặc lý do..." />
-          <select id="logMemberFilter" class="select" aria-label="Lọc thành viên">
-            <option value="">Tất cả thành viên</option>
-          </select>
-          <button class="btn-primary admin-only" id="btnAddLogTab" type="button" hidden>+ Thêm log</button>
-        </div>
-        <div class="chip-row" id="logTypeChips">
-          <button class="chip active" data-type="all" type="button">Tất cả</button>
-          <button class="chip" data-type="today" type="button">Hôm nay</button>
-          <button class="chip" data-type="pos" type="button">Điểm cộng</button>
-          <button class="chip" data-type="neg" type="button">Điểm trừ</button>
-        </div>
-        <div class="ledger-list" id="logList"></div>
-      </section>
-
-      <!-- Tab 3: Stats -->
-      <section id="tab-stats" class="tab-panel">
-        <div class="kpi-grid">
-          <div class="kpi-item">
-            <div class="kpi-label">Tổng điểm</div>
-            <div class="kpi-value" id="kpiTotal">0 đ</div>
+    <div class="app-shell">
+      <!-- Kumo-inspired Interactive Matcha Hero Frame -->
+      <section class="hero-stage" aria-label="Tiêu điểm thành viên">
+        <header class="topbar">
+          <div class="topbar-left">
+            <span class="brand-serif" id="groupName">tổ 6</span>
           </div>
-          <div class="kpi-item">
-            <div class="kpi-label">Trung bình</div>
-            <div class="kpi-value" id="kpiAvg">0.0 đ</div>
-          </div>
-          <div class="kpi-item">
-            <div class="kpi-label">Dẫn đầu</div>
-            <div class="kpi-value" id="kpiTop">—</div>
-          </div>
-          <div class="kpi-item">
-            <div class="kpi-label">Lượt cộng / trừ</div>
-            <div class="kpi-value" id="kpiTurns">+0 / −0</div>
-          </div>
-        </div>
 
-        <div class="panel-block">
-          <h2 class="panel-title">Biểu đồ quanh trục 0</h2>
-          <div id="divergingChart" class="chart-wrap"></div>
-        </div>
-
-        <div class="panel-block">
-          <h2 class="panel-title">Bảng xếp hạng</h2>
-          <div class="table-wrap">
-            <table class="rank-table">
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>Thành viên</th>
-                  <th class="num">Cộng</th>
-                  <th class="num">Trừ</th>
-                  <th class="num">Điểm</th>
-                </tr>
-              </thead>
-              <tbody id="rankTableBody"></tbody>
-            </table>
+          <div class="pill-dock">
+            <button class="dock-btn" id="btnRefresh" type="button" title="Tải lại dữ liệu từ Web">Làm mới</button>
+            <label class="dock-btn" for="jsonFileInput" title="Nhập file .json từ điện thoại">Nhập JSON</label>
+            <input id="jsonFileInput" type="file" accept=".json,application/json" hidden />
+            <button class="dock-btn" id="btnThemeToggle" type="button" title="Đổi chế độ hiển thị">Sáng</button>
+            <button class="dock-btn dock-btn-accent" id="btnAdminAuth" type="button">Đăng nhập Admin</button>
           </div>
-        </div>
 
-        <div class="panel-block">
-          <h2 class="panel-title" id="weeksTitle">Các tuần đã chốt (0)</h2>
-          <div id="weeksList"></div>
+          <div class="topbar-right">
+            <span class="goal-badge" id="goalText">0 / 100 đ</span>
+          </div>
+        </header>
+
+        <div class="hero-body">
+          <div class="hero-center" id="heroCenter">
+            <div class="hero-kicker" id="heroKicker">HẠNG 01 · DẪN ĐẦU</div>
+            <h1 class="hero-member-name" id="heroMemberName">Thành viên 1</h1>
+            <div class="hero-pills" id="heroMemberPills"></div>
+
+            <div class="hero-score-card">
+              <div class="hero-score-val" id="heroMemberScore">0 đ</div>
+              <div class="hero-score-sub" id="heroMemberSub">Chọn thẻ bên dưới để xem nhanh</div>
+              <button class="btn-hero-note admin-only" id="btnHeroAddNote" type="button" hidden>+ Ghi chú bạn này</button>
+            </div>
+          </div>
+
+          <div class="floating-deck" id="heroFloatingCards" aria-label="Chọn thành viên"></div>
+
+          <div class="hero-footer">
+            <h2 class="hero-headline" id="heroHeadline">Chọn thành viên để xem điểm</h2>
+            <div class="hero-summary-row">
+              <span>Tổng điểm: <strong id="totalScore">0 đ</strong></span>
+              <span class="dot">·</span>
+              <span id="summaryMeta">0 thành viên</span>
+            </div>
+            <div class="goal-track">
+              <div class="goal-fill" id="goalFill" style="width: 0%"></div>
+            </div>
+          </div>
         </div>
       </section>
 
-      <!-- Tab 4: Forum & 1-on-1 Q&A -->
-      <section id="tab-forum" class="tab-panel">
-        <div class="toolbar">
-          <div class="chip-row" id="forumModeChips" style="margin-bottom: 0;">
-            <button class="chip active" data-mode="public" type="button">Diễn đàn chung</button>
-            <button class="chip" data-mode="qa" type="button">Hỏi đáp 1-1 (Riêng Admin)</button>
-          </div>
-          <div class="toolbar-spacer"></div>
-          <button class="btn-primary" id="btnNewForumPost" type="button">+ Viết bài / Đặt câu hỏi</button>
-        </div>
+      <!-- Functional Workspace -->
+      <div class="workspace-card">
+        <nav class="tabs" role="tablist">
+          <button class="tab active" data-tab="scoreboard" role="tab" aria-selected="true">Bảng điểm</button>
+          <button class="tab" data-tab="logs" role="tab" aria-selected="false">Nhật ký <span class="tab-count" id="logsCount">0</span></button>
+          <button class="tab" data-tab="stats" role="tab" aria-selected="false">Thống kê</button>
+          <button class="tab" data-tab="forum" role="tab" aria-selected="false">Diễn đàn <span class="tab-count" id="forumCount">0</span></button>
+        </nav>
 
-        <div id="forumNotice" class="forum-notice" hidden></div>
-        <div id="forumList"></div>
-      </section>
-    </main>
+        <main>
+          <!-- Tab 1: Scoreboard -->
+          <section id="tab-scoreboard" class="tab-panel active">
+            <div class="toolbar">
+              <input id="memberSearch" class="input" type="search" placeholder="Tìm thành viên..." />
+              <select id="sortSelect" class="select" aria-label="Sắp xếp">
+                <option value="default">Mặc định</option>
+                <option value="desc">Cao → Thấp</option>
+                <option value="asc">Thấp → Cao</option>
+              </select>
+              <div class="toolbar-spacer"></div>
+              <button class="btn-primary admin-only" id="btnAddLogTop" type="button" hidden>+ Thêm log</button>
+              <button class="btn-subtle" id="btnCopyReport" type="button">Copy báo cáo</button>
+              <button class="btn-subtle" id="btnExportCsv" type="button">Xuất CSV</button>
+            </div>
 
-    <!-- Admin Login Modal -->
-    <div id="adminLoginModal" class="modal-backdrop" hidden>
-      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="adminModalTitle">
-        <h3 id="adminModalTitle" class="modal-title">Đăng nhập Admin</h3>
-        <p class="modal-desc">Nhập GitHub Token có quyền ghi vào repo <code>toctizTgt/Quanlydiemso-web</code> để thêm hoặc xóa log trực tiếp trên Web.</p>
-        <label class="field-label" for="adminTokenInput">GitHub Token</label>
-        <input id="adminTokenInput" class="input full-width" type="password" placeholder="github_pat_..." autocomplete="off" />
-        <label class="checkbox-row">
-          <input id="adminRemember" type="checkbox" checked />
-          <span>Ghi nhớ trên trình duyệt này</span>
-        </label>
-        <div class="modal-actions">
-          <button class="btn-ghost" id="btnAdminCancel" type="button">Hủy</button>
-          <button class="btn-primary" id="btnAdminSubmit" type="button">Đăng nhập</button>
-        </div>
+            <div class="ledger-list" id="memberList"></div>
+          </section>
+
+          <!-- Tab 2: Logs -->
+          <section id="tab-logs" class="tab-panel">
+            <div class="toolbar">
+              <input id="logSearch" class="input" type="search" placeholder="Tìm theo tên hoặc lý do..." />
+              <select id="logMemberFilter" class="select" aria-label="Lọc thành viên">
+                <option value="">Tất cả thành viên</option>
+              </select>
+              <button class="btn-primary admin-only" id="btnAddLogTab" type="button" hidden>+ Thêm log</button>
+            </div>
+            <div class="chip-row" id="logTypeChips">
+              <button class="chip active" data-type="all" type="button">Tất cả</button>
+              <button class="chip" data-type="today" type="button">Hôm nay</button>
+              <button class="chip" data-type="pos" type="button">Điểm cộng</button>
+              <button class="chip" data-type="neg" type="button">Điểm trừ</button>
+            </div>
+            <div class="ledger-list" id="logList"></div>
+          </section>
+
+          <!-- Tab 3: Stats -->
+          <section id="tab-stats" class="tab-panel">
+            <div class="kpi-grid">
+              <div class="kpi-item">
+                <div class="kpi-label">Tổng điểm</div>
+                <div class="kpi-value" id="kpiTotal">0 đ</div>
+              </div>
+              <div class="kpi-item">
+                <div class="kpi-label">Trung bình</div>
+                <div class="kpi-value" id="kpiAvg">0.0 đ</div>
+              </div>
+              <div class="kpi-item">
+                <div class="kpi-label">Dẫn đầu</div>
+                <div class="kpi-value" id="kpiTop">—</div>
+              </div>
+              <div class="kpi-item">
+                <div class="kpi-label">Lượt cộng / trừ</div>
+                <div class="kpi-value" id="kpiTurns">+0 / −0</div>
+              </div>
+            </div>
+
+            <div class="panel-block">
+              <h2 class="panel-title">Biểu đồ quanh trục 0</h2>
+              <div id="divergingChart" class="chart-wrap"></div>
+            </div>
+
+            <div class="panel-block">
+              <h2 class="panel-title">Bảng xếp hạng</h2>
+              <div class="table-wrap">
+                <table class="rank-table">
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>Thành viên</th>
+                      <th class="num">Cộng</th>
+                      <th class="num">Trừ</th>
+                      <th class="num">Điểm</th>
+                    </tr>
+                  </thead>
+                  <tbody id="rankTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="panel-block">
+              <h2 class="panel-title" id="weeksTitle">Các tuần đã chốt (0)</h2>
+              <div id="weeksList"></div>
+            </div>
+          </section>
+
+          <!-- Tab 4: Forum & 1-on-1 Q&A -->
+          <section id="tab-forum" class="tab-panel">
+            <div class="toolbar">
+              <div class="chip-row" id="forumModeChips" style="margin-bottom: 0;">
+                <button class="chip active" data-mode="public" type="button">Diễn đàn chung</button>
+                <button class="chip" data-mode="qa" type="button">Hỏi đáp 1-1 (Riêng Admin)</button>
+              </div>
+              <div class="toolbar-spacer"></div>
+              <button class="btn-primary" id="btnNewForumPost" type="button">+ Viết bài / Đặt câu hỏi</button>
+            </div>
+
+            <div id="forumNotice" class="forum-notice" hidden></div>
+            <div id="forumList"></div>
+          </section>
+        </main>
       </div>
     </div>
-
-    <!-- Add Log Modal -->
-    <div id="addLogModal" class="modal-backdrop" hidden>
-      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="addLogTitle">
-        <h3 id="addLogTitle" class="modal-title">Thêm ghi chú (Log)</h3>
-        <p class="modal-desc">Chỉ thêm ghi chú hiển thị trong nhật ký, không làm thay đổi điểm hiện tại của thành viên.</p>
-        <label class="field-label" for="addLogMember">Thành viên</label>
-        <select id="addLogMember" class="select full-width"></select>
-
-        <div class="field-label" style="margin-top: 12px;">Mẫu ghi chú nhanh</div>
-        <div class="chip-row" id="addLogPresets">
-          <button class="chip" type="button" data-delta="0" data-reason="Làm bài / Xung phong">Xung phong</button>
-          <button class="chip" type="button" data-delta="0" data-reason="Đi trễ">Đi trễ</button>
-          <button class="chip" type="button" data-delta="0" data-reason="Bị nhắc">Bị nhắc</button>
-          <button class="chip" type="button" data-delta="0" data-reason="Không làm bài">Không bài</button>
-          <button class="chip" type="button" data-delta="0" data-reason="Nhắc nhở chung">Nhắc nhở</button>
-        </div>
-
-        <div class="modal-row">
-          <div style="flex: 0 0 110px;">
-            <label class="field-label" for="addLogDelta">Nhãn điểm</label>
-            <input id="addLogDelta" class="input full-width" type="number" placeholder="0 (ghi chú)" />
-          </div>
-          <div style="flex: 1;">
-            <label class="field-label" for="addLogReason">Nội dung ghi chú</label>
-            <input id="addLogReason" class="input full-width" type="text" placeholder="Nhập ghi chú..." />
-          </div>
-        </div>
-
-        <div class="modal-actions">
-          <button class="btn-ghost" id="btnAddLogCancel" type="button">Hủy</button>
-          <button class="btn-primary" id="btnAddLogSave" type="button">Lưu &amp; Gửi lên Web</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Forum / Q&A Compose Modal -->
-    <div id="forumPostModal" class="modal-backdrop" hidden>
-      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="forumPostTitle">
-        <h3 id="forumPostTitle" class="modal-title">Viết bài mới</h3>
-        <p id="forumPostDesc" class="modal-desc"></p>
-        <label class="field-label" for="forumAuthorInput">Tên của bạn</label>
-        <input id="forumAuthorInput" class="input full-width" type="text" placeholder="Ví dụ: Minh / Thành viên 1" />
-
-        <label class="field-label" for="forumTitleInput" style="margin-top: 10px;">Tiêu đề</label>
-        <input id="forumTitleInput" class="input full-width" type="text" placeholder="Nhập tiêu đề ngắn gọn..." />
-
-        <label class="field-label" for="forumBodyInput" style="margin-top: 10px;">Nội dung</label>
-        <textarea id="forumBodyInput" class="input full-width textarea" rows="4" placeholder="Nhập nội dung bài viết hoặc câu hỏi..."></textarea>
-
-        <div class="modal-actions">
-          <button class="btn-ghost" id="btnForumPostCancel" type="button">Hủy</button>
-          <button class="btn-subtle" id="btnForumCopyQa" type="button" hidden>Copy gửi Admin</button>
-          <button class="btn-primary" id="btnForumPostSubmit" type="button">Đăng bài</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Admin Reply Modal -->
-    <div id="forumReplyModal" class="modal-backdrop" hidden>
-      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="forumReplyTitle">
-        <h3 id="forumReplyTitle" class="modal-title">Trả lời bài viết</h3>
-        <p id="forumReplyTarget" class="modal-desc"></p>
-        <label class="field-label" for="forumReplyInput">Nội dung trả lời (Admin)</label>
-        <textarea id="forumReplyInput" class="input full-width textarea" rows="3" placeholder="Nhập câu trả lời..."></textarea>
-        <div class="modal-actions">
-          <button class="btn-ghost" id="btnForumReplyCancel" type="button">Hủy</button>
-          <button class="btn-primary" id="btnForumReplySave" type="button">Gửi trả lời</button>
-        </div>
-      </div>
-    </div>
-
-    <div id="toast" class="toast" role="status" aria-live="polite"></div>
   </div>
+
+  <!-- Admin Login Modal -->
+  <div id="adminLoginModal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="adminModalTitle">
+      <h3 id="adminModalTitle" class="modal-title">Đăng nhập Admin</h3>
+      <p class="modal-desc">Nhập GitHub Token có quyền ghi vào repo <code>toctizTgt/Quanlydiemso-web</code> để thêm hoặc xóa log trực tiếp trên Web.</p>
+      <label class="field-label" for="adminTokenInput">GitHub Token</label>
+      <input id="adminTokenInput" class="input full-width" type="password" placeholder="github_pat_..." autocomplete="off" />
+      <label class="checkbox-row">
+        <input id="adminRemember" type="checkbox" checked />
+        <span>Ghi nhớ trên trình duyệt này</span>
+      </label>
+      <div class="modal-actions">
+        <button class="btn-ghost" id="btnAdminCancel" type="button">Hủy</button>
+        <button class="btn-primary" id="btnAdminSubmit" type="button">Đăng nhập</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Log Modal -->
+  <div id="addLogModal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="addLogTitle">
+      <h3 id="addLogTitle" class="modal-title">Thêm ghi chú (Log)</h3>
+      <p class="modal-desc">Chỉ thêm ghi chú hiển thị trong nhật ký, không làm thay đổi điểm hiện tại của thành viên.</p>
+      <label class="field-label" for="addLogMember">Thành viên</label>
+      <select id="addLogMember" class="select full-width"></select>
+
+      <div class="field-label" style="margin-top: 12px;">Mẫu ghi chú nhanh</div>
+      <div class="chip-row" id="addLogPresets">
+        <button class="chip" type="button" data-delta="0" data-reason="Làm bài / Xung phong">Xung phong</button>
+        <button class="chip" type="button" data-delta="0" data-reason="Đi trễ">Đi trễ</button>
+        <button class="chip" type="button" data-delta="0" data-reason="Bị nhắc">Bị nhắc</button>
+        <button class="chip" type="button" data-delta="0" data-reason="Không làm bài">Không bài</button>
+        <button class="chip" type="button" data-delta="0" data-reason="Nhắc nhở chung">Nhắc nhở</button>
+      </div>
+
+      <div class="modal-row">
+        <div style="flex: 0 0 110px;">
+          <label class="field-label" for="addLogDelta">Nhãn điểm</label>
+          <input id="addLogDelta" class="input full-width" type="number" placeholder="0 (ghi chú)" />
+        </div>
+        <div style="flex: 1;">
+          <label class="field-label" for="addLogReason">Nội dung ghi chú</label>
+          <input id="addLogReason" class="input full-width" type="text" placeholder="Nhập ghi chú..." />
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn-ghost" id="btnAddLogCancel" type="button">Hủy</button>
+        <button class="btn-primary" id="btnAddLogSave" type="button">Lưu &amp; Gửi lên Web</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Forum / Q&A Compose Modal -->
+  <div id="forumPostModal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="forumPostTitle">
+      <h3 id="forumPostTitle" class="modal-title">Viết bài mới</h3>
+      <p id="forumPostDesc" class="modal-desc"></p>
+      <label class="field-label" for="forumAuthorInput">Tên của bạn</label>
+      <input id="forumAuthorInput" class="input full-width" type="text" placeholder="Ví dụ: Minh / Thành viên 1" />
+
+      <label class="field-label" for="forumTitleInput" style="margin-top: 10px;">Tiêu đề</label>
+      <input id="forumTitleInput" class="input full-width" type="text" placeholder="Nhập tiêu đề ngắn gọn..." />
+
+      <label class="field-label" for="forumBodyInput" style="margin-top: 10px;">Nội dung</label>
+      <textarea id="forumBodyInput" class="input full-width textarea" rows="4" placeholder="Nhập nội dung bài viết hoặc câu hỏi..."></textarea>
+
+      <div class="modal-actions">
+        <button class="btn-ghost" id="btnForumPostCancel" type="button">Hủy</button>
+        <button class="btn-subtle" id="btnForumCopyQa" type="button" hidden>Copy gửi Admin</button>
+        <button class="btn-primary" id="btnForumPostSubmit" type="button">Đăng bài</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Reply Modal -->
+  <div id="forumReplyModal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="forumReplyTitle">
+      <h3 id="forumReplyTitle" class="modal-title">Trả lời bài viết</h3>
+      <p id="forumReplyTarget" class="modal-desc"></p>
+      <label class="field-label" for="forumReplyInput">Nội dung trả lời (Admin)</label>
+      <textarea id="forumReplyInput" class="input full-width textarea" rows="3" placeholder="Nhập câu trả lời..."></textarea>
+      <div class="modal-actions">
+        <button class="btn-ghost" id="btnForumReplyCancel" type="button">Hủy</button>
+        <button class="btn-primary" id="btnForumReplySave" type="button">Gửi trả lời</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="./app.js"></script>
 </body>

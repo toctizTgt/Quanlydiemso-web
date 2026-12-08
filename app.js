@@ -5,6 +5,7 @@
 
   const state = {
     data: null,
+    selectedMemberId: null,
     forum: { posts: [], privateQa: [] },
     issueForum: [],
     issueQa: [],
@@ -278,14 +279,14 @@
     const d = state.data;
     const total = d.members.reduce((s, m) => s + m.score, 0);
 
-    $("groupName").textContent = d.groupName;
+    $("groupName").textContent = d.groupName.toLowerCase();
     $("syncStatus").textContent = state.sourceLabel;
 
     const totalEl = $("totalScore");
     totalEl.textContent = `${fmtSigned(total)} đ`;
-    totalEl.className = `summary-score ${scoreClass(total)}`;
     $("summaryMeta").textContent = `${d.members.length} thành viên · ${d.logs.length} lượt chấm`;
     $("logsCount").textContent = String(d.logs.length);
+    $("heroHeadline").textContent = `Chọn thành viên ${d.groupName}`;
 
     const goal = d.weeklyGoal;
     if (goal > 0) {
@@ -293,14 +294,83 @@
       $("goalText").textContent = `${fmtSigned(total)} / ${goal} đ`;
       $("goalFill").style.width = `${pct.toFixed(1)}%`;
     } else {
-      $("goalText").textContent = "Không đặt";
+      $("goalText").textContent = "Không đặt mục tiêu";
       $("goalFill").style.width = "0%";
     }
 
+    renderHeroStage();
     renderScoreboard();
     renderLogMemberOptions();
     renderLogs();
     renderStats();
+  }
+
+  function renderHeroStage() {
+    const d = state.data;
+    if (!d || !d.members.length) return;
+
+    const sorted = [...d.members].sort((a, b) => b.score - a.score);
+    let selected = d.members.find((m) => m.id === state.selectedMemberId);
+    if (!selected) {
+      selected = sorted[0];
+      state.selectedMemberId = selected.id;
+    }
+
+    const rank = sorted.findIndex((m) => m.id === selected.id) + 1;
+    const todayMs = startOfTodayMs();
+    const todayMap = new Map();
+    for (const l of d.logs) {
+      if (!l.noteOnly && l.timestampMs >= todayMs) {
+        todayMap.set(l.memberId, (todayMap.get(l.memberId) || 0) + l.delta);
+      }
+    }
+
+    const cp = d.logs.filter((l) => !l.noteOnly && l.memberId === selected.id && l.delta > 0).length;
+    const cn = d.logs.filter((l) => !l.noteOnly && l.memberId === selected.id && l.delta < 0).length;
+    const todayDelta = todayMap.get(selected.id) || 0;
+
+    const centerEl = $("heroCenter");
+    centerEl.style.animation = "none";
+    void centerEl.offsetWidth;
+    centerEl.style.animation = "";
+
+    $("heroKicker").textContent = `HẠNG ${String(rank).padStart(2, "0")} / ${String(d.members.length).padStart(2, "0")}${rank === 1 ? " · DẪN ĐẦU" : ""}`;
+    $("heroMemberName").textContent = selected.name;
+
+    const pills = [];
+    if (selected.role) pills.push(`<span class="hero-pill">${escapeHtml(selected.role)}</span>`);
+    if (todayDelta !== 0) pills.push(`<span class="hero-pill ${todayDelta > 0 ? "pos" : "neg"}">Hôm nay ${fmtSigned(todayDelta)}</span>`);
+    if (selected.attendance && selected.attendance !== "Có mặt") pills.push(`<span class="hero-pill neg">${escapeHtml(selected.attendance)}</span>`);
+    for (const b of selected.badges) pills.push(`<span class="hero-pill">${escapeHtml(b)}</span>`);
+    $("heroMemberPills").innerHTML = pills.join("");
+
+    const scoreEl = $("heroMemberScore");
+    scoreEl.textContent = `${fmtSigned(selected.score)} đ`;
+    scoreEl.className = `hero-score-val ${scoreClass(selected.score)}`;
+    $("heroMemberSub").textContent = `+${cp} lượt cộng · −${cn} lượt trừ`;
+
+    const tilts = [-7, -3.5, 2.5, 6.5, -5, 4];
+    const deck = $("heroFloatingCards");
+    deck.innerHTML = d.members.map((m, idx) => {
+      const mRank = sorted.findIndex((x) => x.id === m.id) + 1;
+      const tilt = tilts[idx % tilts.length];
+      const active = m.id === selected.id ? "active" : "";
+      return `
+        <button class="float-card ${active}" type="button" data-member-id="${m.id}" style="--tilt: ${tilt}deg">
+          <div class="float-rank">#${String(mRank).padStart(2, "0")}</div>
+          <div class="float-name">${escapeHtml(m.name)}</div>
+          <div class="float-score ${scoreClass(m.score)}">${fmtSigned(m.score)} đ</div>
+        </button>
+      `;
+    }).join("");
+
+    deck.querySelectorAll(".float-card").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.selectedMemberId = Number(btn.dataset.memberId);
+        renderHeroStage();
+        renderScoreboard();
+      });
+    });
   }
 
   function renderScoreboard() {
@@ -340,8 +410,9 @@
         pills.push(`<span class="pill">${escapeHtml(b)}</span>`);
       }
 
+      const selectedCls = m.id === state.selectedMemberId ? "selected-row" : "";
       return `
-        <div class="member-row">
+        <div class="member-row ${selectedCls}" data-member-id="${m.id}">
           <div class="rank-num">${String(idx + 1).padStart(2, "0")}</div>
           <div class="member-main">
             <div class="member-name">${escapeHtml(m.name)}</div>
@@ -351,6 +422,14 @@
         </div>
       `;
     }).join("");
+
+    container.querySelectorAll(".member-row").forEach((row) => {
+      row.addEventListener("click", () => {
+        state.selectedMemberId = Number(row.dataset.memberId);
+        renderHeroStage();
+        renderScoreboard();
+      });
+    });
   }
 
   function renderLogMemberOptions() {
@@ -676,6 +755,12 @@
     // Add Log
     $("btnAddLogTop").addEventListener("click", openAddLogModal);
     $("btnAddLogTab").addEventListener("click", openAddLogModal);
+    $("btnHeroAddNote").addEventListener("click", () => {
+      openAddLogModal();
+      if (state.selectedMemberId != null) {
+        $("addLogMember").value = String(state.selectedMemberId);
+      }
+    });
     $("btnAddLogCancel").addEventListener("click", () => {
       $("addLogModal").hidden = true;
     });
