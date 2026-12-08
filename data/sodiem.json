@@ -1,0 +1,96 @@
+{
+  "groupName": "Tổ 6",
+  "weeklyGoal": 100,
+  "themeId": "paper",
+  "syncedAt": "Chưa đồng bộ từ điện thoại",
+  "syncedAtMs": 0,
+  "members": [
+    {
+      "id": 1,
+      "name": "Thành viên 1",
+      "score": 20,
+      "role": "Tổ trưởng",
+      "badges": ["Cây hái điểm"],
+      "attendance": "Có mặt"
+    },
+    {
+      "id": 2,
+      "name": "Thành viên 2",
+      "score": 10,
+      "role": "Tổ phó",
+      "badges": [],
+      "attendance": "Có mặt"
+    },
+    {
+      "id": 3,
+      "name": "Thành viên 3",
+      "score": 10,
+      "role": "",
+      "badges": [],
+      "attendance": "Có mặt"
+    },
+    {
+      "id": 4,
+      "name": "Thành viên 4",
+      "score": 0,
+      "role": "",
+      "badges": [],
+      "attendance": "Có mặt"
+    },
+    {
+      "id": 5,
+      "name": "Thành viên 5",
+      "score": -10,
+      "role": "",
+      "badges": [],
+      "attendance": "Vắng có phép"
+    },
+    {
+      "id": 6,
+      "name": "Thành viên 6",
+      "score": 0,
+      "role": "",
+      "badges": [],
+      "attendance": "Có mặt"
+    }
+  ],
+  "logs": [
+    {
+      "id": 1,
+      "member_id": 1,
+      "member_name": "Thành viên 1",
+      "delta": 10,
+      "reason": "Làm bài / Xung phong",
+      "created_at": "07:30 08/12/2026",
+      "timestampMs": 1765179000000
+    },
+    {
+      "id": 2,
+      "member_id": 1,
+      "member_name": "Thành viên 1",
+      "delta": 10,
+      "reason": "Làm bài / Xung phong",
+      "created_at": "08:15 08/12/2026",
+      "timestampMs": 1765181700000
+    },
+    {
+      "id": 3,
+      "member_id": 2,
+      "member_name": "Thành viên 2",
+      "delta": 10,
+      "reason": "Làm bài / Xung phong",
+      "created_at": "08:20 08/12/2026",
+      "timestampMs": 1765182000000
+    },
+    {
+      "id": 4,
+      "member_id": 5,
+      "member_name": "Thành viên 5",
+      "delta": -10,
+      "reason": "Đi trễ",
+      "created_at": "07:05 08/12/2026",
+      "timestampMs": 1765177500000
+    }
+  ],
+  "weeks": []
+}

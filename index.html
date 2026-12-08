@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sổ Điểm — Bảng điểm trực tuyến</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="group-badge" id="groupName">Tổ 6</span>
+        <span class="sync-pill" id="syncStatus">Đang tải...</span>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn-ghost" id="btnRefresh" type="button" title="Tải lại dữ liệu từ Web">Làm mới</button>
+        <label class="btn-ghost file-btn" for="jsonFileInput" title="Nhập file .json từ điện thoại">Nhập JSON</label>
+        <input id="jsonFileInput" type="file" accept=".json,application/json" hidden />
+        <button class="btn-ghost" id="btnThemeToggle" type="button" title="Đổi giao diện Sáng / Tối">Tối</button>
+      </div>
+    </header>
+
+    <section class="summary-strip" aria-label="Tổng quan sổ điểm">
+      <div class="summary-main">
+        <div class="summary-label">Tổng điểm hiện tại</div>
+        <div class="summary-score" id="totalScore">0 đ</div>
+        <div class="summary-meta" id="summaryMeta">0 thành viên</div>
+      </div>
+      <div class="summary-goal">
+        <div class="goal-head">
+          <span>Mục tiêu tuần</span>
+          <strong id="goalText">0 / 100 đ</strong>
+        </div>
+        <div class="goal-track">
+          <div class="goal-fill" id="goalFill" style="width: 0%"></div>
+        </div>
+      </div>
+    </section>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="scoreboard" role="tab" aria-selected="true">Bảng điểm</button>
+      <button class="tab" data-tab="logs" role="tab" aria-selected="false">Nhật ký <span class="tab-count" id="logsCount">0</span></button>
+      <button class="tab" data-tab="stats" role="tab" aria-selected="false">Thống kê</button>
+    </nav>
+
+    <main>
+      <!-- Tab 1: Scoreboard -->
+      <section id="tab-scoreboard" class="tab-panel active">
+        <div class="toolbar">
+          <input id="memberSearch" class="input" type="search" placeholder="Tìm thành viên..." />
+          <select id="sortSelect" class="select" aria-label="Sắp xếp">
+            <option value="default">Mặc định</option>
+            <option value="desc">Cao → Thấp</option>
+            <option value="asc">Thấp → Cao</option>
+          </select>
+          <div class="toolbar-spacer"></div>
+          <button class="btn-subtle" id="btnCopyReport" type="button">Copy báo cáo</button>
+          <button class="btn-subtle" id="btnExportCsv" type="button">Xuất CSV</button>
+        </div>
+
+        <div class="ledger-list" id="memberList"></div>
+      </section>
+
+      <!-- Tab 2: Logs -->
+      <section id="tab-logs" class="tab-panel">
+        <div class="toolbar">
+          <input id="logSearch" class="input" type="search" placeholder="Tìm theo tên hoặc lý do..." />
+          <select id="logMemberFilter" class="select" aria-label="Lọc thành viên">
+            <option value="">Tất cả thành viên</option>
+          </select>
+        </div>
+        <div class="chip-row" id="logTypeChips">
+          <button class="chip active" data-type="all" type="button">Tất cả</button>
+          <button class="chip" data-type="today" type="button">Hôm nay</button>
+          <button class="chip" data-type="pos" type="button">Điểm cộng</button>
+          <button class="chip" data-type="neg" type="button">Điểm trừ</button>
+        </div>
+        <div class="ledger-list" id="logList"></div>
+      </section>
+
+      <!-- Tab 3: Stats -->
+      <section id="tab-stats" class="tab-panel">
+        <div class="kpi-grid">
+          <div class="kpi-item">
+            <div class="kpi-label">Tổng điểm</div>
+            <div class="kpi-value" id="kpiTotal">0 đ</div>
+          </div>
+          <div class="kpi-item">
+            <div class="kpi-label">Trung bình</div>
+            <div class="kpi-value" id="kpiAvg">0.0 đ</div>
+          </div>
+          <div class="kpi-item">
+            <div class="kpi-label">Dẫn đầu</div>
+            <div class="kpi-value" id="kpiTop">—</div>
+          </div>
+          <div class="kpi-item">
+            <div class="kpi-label">Lượt cộng / trừ</div>
+            <div class="kpi-value" id="kpiTurns">+0 / −0</div>
+          </div>
+        </div>
+
+        <div class="panel-block">
+          <h2 class="panel-title">Biểu đồ quanh trục 0</h2>
+          <div id="divergingChart" class="chart-wrap"></div>
+        </div>
+
+        <div class="panel-block">
+          <h2 class="panel-title">Bảng xếp hạng</h2>
+          <div class="table-wrap">
+            <table class="rank-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Thành viên</th>
+                  <th class="num">Cộng</th>
+                  <th class="num">Trừ</th>
+                  <th class="num">Điểm</th>
+                </tr>
+              </thead>
+              <tbody id="rankTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel-block">
+          <h2 class="panel-title" id="weeksTitle">Các tuần đã chốt (0)</h2>
+          <div id="weeksList"></div>
+        </div>
+      </section>
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
