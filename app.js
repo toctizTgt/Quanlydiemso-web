@@ -5,6 +5,11 @@
 
   const state = {
     data: null,
+    forum: { posts: [], privateQa: [] },
+    issueForum: [],
+    issueQa: [],
+    forumMode: "public",
+    replyTarget: null,
     sort: "default",
     memberSearch: "",
     logSearch: "",
@@ -87,6 +92,7 @@
       el.hidden = !isAdmin;
     });
     if (state.data) renderLogs();
+    renderForum();
   }
 
   function initAdminSession() {
@@ -109,9 +115,9 @@
     }
   }
 
-  async function pushDataToGitHub(commitMessage) {
+  async function pushFileToGitHub(filePath, jsonObj, commitMessage) {
     if (!state.adminToken) throw new Error("Chưa đăng nhập Admin");
-    const apiUrl = `https://api.github.com/repos/${REPO}/contents/data/sodiem.json`;
+    const apiUrl = `https://api.github.com/repos/${REPO}/contents/${filePath}`;
 
     let sha = null;
     const getRes = await fetch(`${apiUrl}?ref=${BRANCH}&t=${Date.now()}`, {
@@ -125,6 +131,30 @@
       sha = info.sha || null;
     }
 
+    const body = {
+      message: commitMessage,
+      content: utf8ToBase64(JSON.stringify(jsonObj, null, 2)),
+      branch: BRANCH
+    };
+    if (sha) body.sha = sha;
+
+    const putRes = await fetch(apiUrl, {
+      method: "PUT",
+      headers: {
+        Authorization: `Bearer ${state.adminToken}`,
+        Accept: "application/vnd.github+json",
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(body)
+    });
+
+    if (!putRes.ok) {
+      const err = await putRes.json().catch(() => ({}));
+      throw new Error(err.message || `HTTP ${putRes.status}`);
+    }
+  }
+
+  async function pushDataToGitHub(commitMessage) {
     const payloadObj = {
       groupName: state.data.groupName,
       weeklyGoal: state.data.weeklyGoal,
@@ -144,28 +174,56 @@
       })),
       weeks: state.data.weeks
     };
+    return pushFileToGitHub("data/sodiem.json", payloadObj, commitMessage);
+  }
 
-    const body = {
-      message: commitMessage,
-      content: utf8ToBase64(JSON.stringify(payloadObj, null, 2)),
-      branch: BRANCH
-    };
-    if (sha) body.sha = sha;
-
-    const putRes = await fetch(apiUrl, {
-      method: "PUT",
-      headers: {
-        Authorization: `Bearer ${state.adminToken}`,
-        Accept: "application/vnd.github+json",
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify(body)
-    });
-
-    if (!putRes.ok) {
-      const err = await putRes.json().catch(() => ({}));
-      throw new Error(err.message || `HTTP ${putRes.status}`);
+  async function loadForumData() {
+    try {
+      const res = await fetch(`./data/forum.json?t=${Date.now()}`, { cache: "no-store" });
+      if (res.ok) {
+        const j = await res.json();
+        state.forum = {
+          posts: Array.isArray(j.posts) ? j.posts : [],
+          privateQa: Array.isArray(j.privateQa) ? j.privateQa : []
+        };
+      }
+    } catch {
+      // ignore
     }
+
+    try {
+      const headers = { Accept: "application/vnd.github+json" };
+      if (state.adminToken) headers.Authorization = `Bearer ${state.adminToken}`;
+      const ir = await fetch(`https://api.github.com/repos/${REPO}/issues?state=open&per_page=40&t=${Date.now()}`, { headers });
+      if (ir.ok) {
+        const issues = await ir.json();
+        const forumList = [];
+        const qaList = [];
+        for (const it of issues) {
+          if (it.pull_request) continue;
+          const labels = (it.labels || []).map((lb) => lb.name);
+          const item = {
+            id: `gh-${it.number}`,
+            issueNumber: it.number,
+            author: it.user?.login || "Thành viên",
+            isAdmin: it.author_association === "OWNER",
+            title: it.title || "Câu hỏi",
+            body: it.body || "",
+            createdAt: formatNowLabel(new Date(it.created_at)),
+            commentsCount: it.comments || 0,
+            htmlUrl: it.html_url,
+            replies: []
+          };
+          if (labels.includes("qa-admin")) qaList.push(item);
+          else if (labels.includes("forum")) forumList.push(item);
+        }
+        state.issueForum = forumList;
+        state.issueQa = qaList;
+      }
+    } catch {
+      // ignore rate limit / offline
+    }
+    renderForum();
   }
 
   async function loadLiveJson() {
@@ -533,6 +591,7 @@
 
     $("btnRefresh").addEventListener("click", () => {
       loadLiveJson();
+      loadForumData();
       showToast("Đã làm mới dữ liệu");
     });
 
@@ -678,8 +737,275 @@
     });
   }
 
+  function renderForum() {
+    const isAdmin = Boolean(state.adminToken);
+    const totalPublic = state.forum.posts.length + state.issueForum.length;
+    $("forumCount").textContent = String(totalPublic);
+
+    const notice = $("forumNotice");
+    const listEl = $("forumList");
+    const isQa = state.forumMode === "qa";
+
+    $("btnNewForumPost").textContent = isQa ? "+ Hỏi riêng Admin" : "+ Viết bài mới";
+
+    if (isQa && !isAdmin) {
+      notice.hidden = false;
+      notice.textContent = "Mục Hỏi đáp 1-1: Bạn có thể bấm '+ Hỏi riêng Admin' để gửi câu hỏi cho Admin. Các câu hỏi riêng chỉ hiển thị khi đăng nhập quyền Admin.";
+      listEl.innerHTML = `<div class="empty-state">Đăng nhập Admin để xem và trả lời các câu hỏi 1-1.</div>`;
+      return;
+    }
+
+    if (isQa) {
+      notice.hidden = false;
+      notice.textContent = "Đang xem ở chế độ Admin: Hiển thị các câu hỏi 1-1 gửi riêng cho Admin.";
+    } else {
+      notice.hidden = true;
+    }
+
+    const jsonItems = (isQa ? state.forum.privateQa : state.forum.posts).map((p) => ({ ...p, source: "json" }));
+    const ghItems = (isQa ? state.issueQa : state.issueForum).map((p) => ({ ...p, source: "github" }));
+    const items = [...jsonItems, ...ghItems];
+
+    if (items.length === 0) {
+      listEl.innerHTML = `<div class="empty-state">${isQa ? "Chưa có câu hỏi 1-1 nào." : "Chưa có bài viết nào trên diễn đàn."}</div>`;
+      return;
+    }
+
+    listEl.innerHTML = items.map((post) => {
+      const badge = post.isAdmin ? `<span class="pill accent">Admin</span>` : `<span class="pill">Thành viên</span>`;
+      const pinBadge = post.pinned ? `<span class="pill pos">Ghim</span>` : "";
+      const ghBadge = post.source === "github" ? `<span class="pill">GitHub #${post.issueNumber}</span>` : "";
+
+      const repliesHtml = (post.replies || []).length
+        ? `<div class="forum-replies">${post.replies.map((r) => `
+            <div class="forum-reply">
+              <div class="forum-reply-head">
+                <strong>${escapeHtml(r.author)} ${r.isAdmin ? "(Admin)" : ""}</strong>
+                <span>${escapeHtml(r.createdAt)}</span>
+              </div>
+              <div>${escapeHtml(r.body)}</div>
+            </div>
+          `).join("")}</div>`
+        : "";
+
+      const adminActions = isAdmin
+        ? `<div class="forum-actions">
+            <button class="btn-subtle btn-forum-reply" type="button" data-id="${escapeHtml(post.id)}" data-source="${post.source}" data-issue="${post.issueNumber || ""}">Trả lời</button>
+            ${post.source === "json" ? `<button class="btn-del-log btn-forum-del" type="button" data-id="${escapeHtml(post.id)}">Xóa</button>` : `<a class="btn-subtle" href="${escapeHtml(post.htmlUrl)}" target="_blank" rel="noopener">Mở trên GitHub</a>`}
+          </div>`
+        : (post.source === "github" && post.htmlUrl
+            ? `<div class="forum-actions"><a class="btn-subtle" href="${escapeHtml(post.htmlUrl)}" target="_blank" rel="noopener">Xem bình luận (${post.commentsCount || 0})</a></div>`
+            : "");
+
+      return `
+        <article class="forum-card">
+          <div class="forum-card-head">
+            <div>
+              <h3 class="forum-title">${escapeHtml(post.title)}</h3>
+              <div class="forum-meta">
+                ${badge} ${pinBadge} ${ghBadge}
+                <span>${escapeHtml(post.author)}</span>
+                <span>·</span>
+                <span>${escapeHtml(post.createdAt)}</span>
+              </div>
+            </div>
+          </div>
+          <div class="forum-body">${escapeHtml(post.body)}</div>
+          ${repliesHtml}
+          ${adminActions}
+        </article>
+      `;
+    }).join("");
+
+    listEl.querySelectorAll(".btn-forum-reply").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.replyTarget = {
+          id: btn.dataset.id,
+          source: btn.dataset.source,
+          issueNumber: btn.dataset.issue
+        };
+        $("forumReplyInput").value = "";
+        $("forumReplyTarget").textContent = state.replyTarget.source === "github"
+          ? `Trả lời GitHub Issue #${state.replyTarget.issueNumber}`
+          : "Trả lời bài viết trên diễn đàn";
+        $("forumReplyModal").hidden = false;
+        $("forumReplyInput").focus();
+      });
+    });
+
+    listEl.querySelectorAll(".btn-forum-del").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const id = btn.dataset.id;
+        const arr = state.forumMode === "qa" ? state.forum.privateQa : state.forum.posts;
+        const idx = arr.findIndex((x) => String(x.id) === String(id));
+        if (idx < 0) return;
+        arr.splice(idx, 1);
+        renderForum();
+        try {
+          await pushFileToGitHub("data/forum.json", state.forum, "Delete forum post");
+          showToast("Đã xóa bài viết");
+        } catch (err) {
+          showToast(`Lỗi lưu Web: ${err.message}`);
+        }
+      });
+    });
+  }
+
+  function bindForumEvents() {
+    document.querySelectorAll("#forumModeChips .chip").forEach((ch) => {
+      ch.addEventListener("click", () => {
+        document.querySelectorAll("#forumModeChips .chip").forEach((c) => c.classList.remove("active"));
+        ch.classList.add("active");
+        state.forumMode = ch.dataset.mode;
+        renderForum();
+      });
+    });
+
+    $("btnNewForumPost").addEventListener("click", () => {
+      const isQa = state.forumMode === "qa";
+      const isAdmin = Boolean(state.adminToken);
+      $("forumPostTitle").textContent = isQa ? "Gửi câu hỏi 1-1 cho Admin" : "Viết bài lên Diễn đàn chung";
+      $("forumPostDesc").textContent = isAdmin
+        ? "Đang đăng bằng quyền Admin (lưu trực tiếp lên Web)."
+        : (isQa
+            ? "Gửi câu hỏi riêng cho Admin qua GitHub Issue (nhãn qa-admin) hoặc copy tin nhắn gửi Zalo/Messenger."
+            : "Điền nội dung và bấm Đăng bài để gửi lên Diễn đàn qua GitHub Issue (tự đồng bộ lên Web).");
+      $("forumAuthorInput").value = isAdmin ? "Admin" : "";
+      $("forumTitleInput").value = "";
+      $("forumBodyInput").value = "";
+      $("btnForumCopyQa").hidden = !isQa;
+      $("btnForumPostSubmit").textContent = isAdmin ? "Đăng bài ngay" : (isQa ? "Gửi qua GitHub" : "Đăng bài qua GitHub");
+      $("forumPostModal").hidden = false;
+    });
+
+    $("btnForumPostCancel").addEventListener("click", () => {
+      $("forumPostModal").hidden = true;
+    });
+
+    $("btnForumCopyQa").addEventListener("click", async () => {
+      const author = $("forumAuthorInput").value.trim() || "Thành viên";
+      const title = $("forumTitleInput").value.trim() || "Hỏi đáp 1-1";
+      const body = $("forumBodyInput").value.trim();
+      if (!body) {
+        showToast("Vui lòng nhập nội dung câu hỏi");
+        return;
+      }
+      const txt = `[Hỏi đáp 1-1 - ${author}]\nTiêu đề: ${title}\nNội dung: ${body}`;
+      try {
+        await navigator.clipboard.writeText(txt);
+        showToast("Đã copy câu hỏi để gửi cho Admin");
+      } catch {
+        showToast("Không copy được");
+      }
+    });
+
+    $("btnForumPostSubmit").addEventListener("click", async () => {
+      const isQa = state.forumMode === "qa";
+      const isAdmin = Boolean(state.adminToken);
+      const author = $("forumAuthorInput").value.trim() || (isAdmin ? "Admin" : "Thành viên");
+      const title = $("forumTitleInput").value.trim();
+      const body = $("forumBodyInput").value.trim();
+
+      if (!title || !body) {
+        showToast("Vui lòng nhập đầy đủ tiêu đề và nội dung");
+        return;
+      }
+
+      if (isAdmin) {
+        const btn = $("btnForumPostSubmit");
+        btn.disabled = true;
+        btn.textContent = "Đang đăng...";
+        const post = {
+          id: Date.now(),
+          author,
+          isAdmin: true,
+          title,
+          body,
+          createdAt: formatNowLabel(),
+          pinned: false,
+          replies: []
+        };
+        if (isQa) state.forum.privateQa.unshift(post);
+        else state.forum.posts.unshift(post);
+        renderForum();
+        try {
+          await pushFileToGitHub("data/forum.json", state.forum, `Add ${isQa ? "1-1 Q&A" : "forum"} post`);
+          $("forumPostModal").hidden = true;
+          showToast("Đã đăng lên Web");
+        } catch (err) {
+          showToast(`Lỗi lưu Web: ${err.message}`);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Đăng bài ngay";
+        }
+      } else {
+        const label = isQa ? "qa-admin" : "forum";
+        const issueBody = `Người gửi: ${author}\n\n${body}`;
+        const url = `https://github.com/${REPO}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(issueBody)}&labels=${encodeURIComponent(label)}`;
+        window.open(url, "_blank", "noopener");
+        $("forumPostModal").hidden = true;
+        showToast("Đã mở trang gửi bài trên GitHub");
+      }
+    });
+
+    $("btnForumReplyCancel").addEventListener("click", () => {
+      $("forumReplyModal").hidden = true;
+    });
+
+    $("btnForumReplySave").addEventListener("click", async () => {
+      const text = $("forumReplyInput").value.trim();
+      if (!text || !state.replyTarget) {
+        showToast("Vui lòng nhập nội dung trả lời");
+        return;
+      }
+      const btn = $("btnForumReplySave");
+      btn.disabled = true;
+      btn.textContent = "Đang gửi...";
+
+      try {
+        if (state.replyTarget.source === "github") {
+          const res = await fetch(`https://api.github.com/repos/${REPO}/issues/${state.replyTarget.issueNumber}/comments`, {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${state.adminToken}`,
+              Accept: "application/vnd.github+json",
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ body: text })
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          await loadForumData();
+        } else {
+          const arr = state.forumMode === "qa" ? state.forum.privateQa : state.forum.posts;
+          const post = arr.find((p) => String(p.id) === String(state.replyTarget.id));
+          if (post) {
+            post.replies = post.replies || [];
+            post.replies.push({
+              id: Date.now(),
+              author: "Admin",
+              isAdmin: true,
+              body: text,
+              createdAt: formatNowLabel()
+            });
+            renderForum();
+            await pushFileToGitHub("data/forum.json", state.forum, "Admin reply");
+          }
+        }
+        $("forumReplyModal").hidden = true;
+        showToast("Đã gửi câu trả lời");
+      } catch (err) {
+        showToast(`Lỗi gửi trả lời: ${err.message}`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Gửi trả lời";
+      }
+    });
+  }
+
   initTheme();
   initAdminSession();
   bindEvents();
+  bindForumEvents();
   loadLiveJson();
+  loadForumData();
 })();

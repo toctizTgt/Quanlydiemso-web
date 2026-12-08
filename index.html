@@ -43,6 +43,7 @@
       <button class="tab active" data-tab="scoreboard" role="tab" aria-selected="true">Bảng điểm</button>
       <button class="tab" data-tab="logs" role="tab" aria-selected="false">Nhật ký <span class="tab-count" id="logsCount">0</span></button>
       <button class="tab" data-tab="stats" role="tab" aria-selected="false">Thống kê</button>
+      <button class="tab" data-tab="forum" role="tab" aria-selected="false">Diễn đàn <span class="tab-count" id="forumCount">0</span></button>
     </nav>
 
     <main>
@@ -131,6 +132,21 @@
           <div id="weeksList"></div>
         </div>
       </section>
+
+      <!-- Tab 4: Forum & 1-on-1 Q&A -->
+      <section id="tab-forum" class="tab-panel">
+        <div class="toolbar">
+          <div class="chip-row" id="forumModeChips" style="margin-bottom: 0;">
+            <button class="chip active" data-mode="public" type="button">Diễn đàn chung</button>
+            <button class="chip" data-mode="qa" type="button">Hỏi đáp 1-1 (Riêng Admin)</button>
+          </div>
+          <div class="toolbar-spacer"></div>
+          <button class="btn-primary" id="btnNewForumPost" type="button">+ Viết bài / Đặt câu hỏi</button>
+        </div>
+
+        <div id="forumNotice" class="forum-notice" hidden></div>
+        <div id="forumList"></div>
+      </section>
     </main>
 
     <!-- Admin Login Modal -->
@@ -182,6 +198,42 @@
         <div class="modal-actions">
           <button class="btn-ghost" id="btnAddLogCancel" type="button">Hủy</button>
           <button class="btn-primary" id="btnAddLogSave" type="button">Lưu &amp; Gửi lên Web</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Forum / Q&A Compose Modal -->
+    <div id="forumPostModal" class="modal-backdrop" hidden>
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="forumPostTitle">
+        <h3 id="forumPostTitle" class="modal-title">Viết bài mới</h3>
+        <p id="forumPostDesc" class="modal-desc"></p>
+        <label class="field-label" for="forumAuthorInput">Tên của bạn</label>
+        <input id="forumAuthorInput" class="input full-width" type="text" placeholder="Ví dụ: Minh / Thành viên 1" />
+
+        <label class="field-label" for="forumTitleInput" style="margin-top: 10px;">Tiêu đề</label>
+        <input id="forumTitleInput" class="input full-width" type="text" placeholder="Nhập tiêu đề ngắn gọn..." />
+
+        <label class="field-label" for="forumBodyInput" style="margin-top: 10px;">Nội dung</label>
+        <textarea id="forumBodyInput" class="input full-width textarea" rows="4" placeholder="Nhập nội dung bài viết hoặc câu hỏi..."></textarea>
+
+        <div class="modal-actions">
+          <button class="btn-ghost" id="btnForumPostCancel" type="button">Hủy</button>
+          <button class="btn-subtle" id="btnForumCopyQa" type="button" hidden>Copy gửi Admin</button>
+          <button class="btn-primary" id="btnForumPostSubmit" type="button">Đăng bài</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Admin Reply Modal -->
+    <div id="forumReplyModal" class="modal-backdrop" hidden>
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="forumReplyTitle">
+        <h3 id="forumReplyTitle" class="modal-title">Trả lời bài viết</h3>
+        <p id="forumReplyTarget" class="modal-desc"></p>
+        <label class="field-label" for="forumReplyInput">Nội dung trả lời (Admin)</label>
+        <textarea id="forumReplyInput" class="input full-width textarea" rows="3" placeholder="Nhập câu trả lời..."></textarea>
+        <div class="modal-actions">
+          <button class="btn-ghost" id="btnForumReplyCancel" type="button">Hủy</button>
+          <button class="btn-primary" id="btnForumReplySave" type="button">Gửi trả lời</button>
         </div>
       </div>
     </div>

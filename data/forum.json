@@ -1,0 +1,15 @@
+{
+  "posts": [
+    {
+      "id": 1,
+      "author": "Admin",
+      "isAdmin": true,
+      "title": "Chào mừng đến với Diễn đàn Sổ Điểm",
+      "body": "Mọi người có thể theo dõi thông báo của tổ tại đây hoặc gửi câu hỏi 1-1 riêng cho Admin ở mục Hỏi đáp 1-1.",
+      "createdAt": "08:00 08/12/2026",
+      "pinned": true,
+      "replies": []
+    }
+  ],
+  "privateQa": []
+}
