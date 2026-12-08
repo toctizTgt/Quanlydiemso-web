@@ -8,7 +8,15 @@
       "body": "Báo nhẹ bị chửi \nBáo nặng chặt ku",
       "createdAt": "09:54 08/12/2026",
       "pinned": false,
-      "replies": []
+      "replies": [
+        {
+          "id": 1796698475054,
+          "author": "Admin",
+          "isAdmin": true,
+          "body": "Typin shi",
+          "createdAt": "09:54 08/12/2026"
+        }
+      ]
     }
   ],
   "privateQa": []
