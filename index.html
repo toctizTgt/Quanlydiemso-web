@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=20261208c" />
+  <link rel="stylesheet" href="./styles.css?v=20261208d" />
 </head>
 <body>
   <div class="canvas-frame">
@@ -35,7 +35,7 @@
 
           <div class="pill-dock">
             <button class="dock-btn" id="btnRefresh" type="button" title="Tải lại dữ liệu từ Web">Làm mới</button>
-            <label class="dock-btn" for="jsonFileInput" title="Nhập file .json từ điện thoại">Nhập JSON</label>
+            <label class="dock-btn admin-only" id="btnImportJson" for="jsonFileInput" title="Nhập file .json từ điện thoại (Admin)" hidden>Nhập JSON</label>
             <input id="jsonFileInput" type="file" accept=".json,application/json" hidden />
             <button class="dock-btn" id="btnThemeToggle" type="button" title="Đổi chế độ hiển thị">Sáng</button>
             <button class="dock-btn dock-btn-accent" id="btnAdminAuth" type="button">Admin</button>
@@ -292,6 +292,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./app.js?v=20261208c"></script>
+  <script src="./app.js?v=20261208d"></script>
 </body>
 </html>

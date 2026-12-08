@@ -352,8 +352,10 @@
     const makeCardHtml = (m, idx, tilt, arcY) => {
       const mRank = sorted.findIndex((x) => x.id === m.id) + 1;
       const active = m.id === selected.id ? "active" : "";
+      const dur = (4.2 + (idx % 4) * 0.45).toFixed(2);
+      const delay = ((idx % 5) * -0.7).toFixed(2);
       return `
-        <button class="float-card ${active}" type="button" data-member-id="${m.id}" style="--tilt: ${tilt}deg; --arc-y: ${arcY}px">
+        <button class="float-card ${active}" type="button" data-member-id="${m.id}" style="--tilt: ${tilt}deg; --arc-y: ${arcY}px; --float-dur: ${dur}s; --float-delay: ${delay}s">
           <div class="float-rank">#${String(mRank).padStart(2, "0")}</div>
           <div class="float-name">${escapeHtml(m.name)}</div>
           <div class="float-score ${scoreClass(m.score)}">${fmtSigned(m.score)} đ</div>
@@ -695,6 +697,11 @@
     });
 
     $("jsonFileInput").addEventListener("change", async (e) => {
+      if (!state.adminToken) {
+        showToast("Chỉ Admin mới có quyền nhập JSON");
+        e.target.value = "";
+        return;
+      }
       const file = e.target.files?.[0];
       if (!file) return;
       try {

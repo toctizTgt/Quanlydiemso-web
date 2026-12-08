@@ -42,6 +42,10 @@
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 html, body {
   margin: 0;
   padding: 0;
@@ -883,4 +887,80 @@ html, body {
   .kpi-grid { grid-template-columns: repeat(2, 1fr); }
   .float-card { min-width: 102px; padding: 11px 12px; }
   .hero-capsule { min-width: 200px; padding: 18px 20px 28px; }
+}
+
+/* Kumo Motion & Micro-animations */
+@keyframes stageReveal {
+  from { opacity: 0; transform: translateY(14px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes hillsRise {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes cardFloat {
+  0%, 100% {
+    transform: translateY(var(--arc-y, 0px)) rotate(var(--tilt, 0deg));
+  }
+  50% {
+    transform: translateY(calc(var(--arc-y, 0px) - 7px)) rotate(calc(var(--tilt, 0deg) * 0.85));
+  }
+}
+
+@keyframes scoreBadgePop {
+  0% { opacity: 0; transform: translateY(10px) scale(0.9); }
+  70% { opacity: 1; transform: translateY(-2px) scale(1.03); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes tabFadeSlide {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes modalPop {
+  from { opacity: 0; transform: scale(0.94) translateY(10px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.hero-stage {
+  animation: stageReveal 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hero-hills {
+  animation: hillsRise 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hero-score-card {
+  animation: scoreBadgePop 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.float-card {
+  animation: cardFloat var(--float-dur, 4.6s) ease-in-out var(--float-delay, 0s) infinite;
+}
+
+.float-card:hover,
+.float-card.active {
+  animation-play-state: paused;
+}
+
+.tab-panel.active {
+  animation: tabFadeSlide 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.modal-card {
+  animation: modalPop 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.workspace-card {
+  animation: stageReveal 0.6s 0.08s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-stage, .hero-hills, .hero-center, .hero-score-card, .float-card, .tab-panel.active, .modal-card, .workspace-card {
+    animation: none !important;
+    transition: none !important;
+  }
 }
