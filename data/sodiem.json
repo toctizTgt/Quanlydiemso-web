@@ -2,95 +2,185 @@
   "groupName": "Tổ 6",
   "weeklyGoal": 100,
   "themeId": "paper",
-  "syncedAt": "Chưa đồng bộ từ điện thoại",
-  "syncedAtMs": 0,
   "members": [
     {
       "id": 1,
-      "name": "Thành viên 1",
-      "score": 20,
+      "name": "Vy",
+      "score": 30,
       "role": "Tổ trưởng",
-      "badges": ["Cây hái điểm"],
-      "attendance": "Có mặt"
+      "badges": [],
+      "attendance": ""
     },
     {
       "id": 2,
-      "name": "Thành viên 2",
+      "name": "Hương",
       "score": 10,
-      "role": "Tổ phó",
+      "role": "",
       "badges": [],
-      "attendance": "Có mặt"
+      "attendance": ""
     },
     {
       "id": 3,
       "name": "Thành viên 3",
-      "score": 10,
+      "score": 0,
       "role": "",
       "badges": [],
-      "attendance": "Có mặt"
+      "attendance": ""
     },
     {
       "id": 4,
-      "name": "Thành viên 4",
-      "score": 0,
-      "role": "",
+      "name": "Cường",
+      "score": 20,
+      "role": "Tổ phó",
       "badges": [],
-      "attendance": "Có mặt"
+      "attendance": ""
     },
     {
       "id": 5,
-      "name": "Thành viên 5",
-      "score": -10,
+      "name": "Quang",
+      "score": 20,
       "role": "",
       "badges": [],
-      "attendance": "Vắng có phép"
+      "attendance": ""
     },
     {
       "id": 6,
-      "name": "Thành viên 6",
-      "score": 0,
+      "name": "Khang",
+      "score": -20,
       "role": "",
       "badges": [],
-      "attendance": "Có mặt"
+      "attendance": ""
     }
   ],
   "logs": [
     {
-      "id": 1,
-      "member_id": 1,
-      "member_name": "Thành viên 1",
-      "delta": 10,
-      "reason": "Làm bài / Xung phong",
-      "created_at": "07:30 08/12/2026",
-      "timestampMs": 1765179000000
-    },
-    {
-      "id": 2,
-      "member_id": 1,
-      "member_name": "Thành viên 1",
-      "delta": 10,
-      "reason": "Làm bài / Xung phong",
-      "created_at": "08:15 08/12/2026",
-      "timestampMs": 1765181700000
-    },
-    {
-      "id": 3,
-      "member_id": 2,
-      "member_name": "Thành viên 2",
-      "delta": 10,
-      "reason": "Làm bài / Xung phong",
-      "created_at": "08:20 08/12/2026",
-      "timestampMs": 1765182000000
-    },
-    {
-      "id": 4,
-      "member_id": 5,
-      "member_name": "Thành viên 5",
+      "id": 51763342157931,
+      "member_id": 6,
+      "member_name": "Khang",
       "delta": -10,
-      "reason": "Đi trễ",
-      "created_at": "07:05 08/12/2026",
-      "timestampMs": 1765177500000
+      "reason": "Bị nhắc",
+      "created_at": "09:17 08\/12\/2026",
+      "timestampMs": 1796696259792
+    },
+    {
+      "id": 51762212466854,
+      "member_id": 6,
+      "member_name": "Khang",
+      "delta": -10,
+      "reason": "Bị nhắc",
+      "created_at": "09:17 08\/12\/2026",
+      "timestampMs": 1796696258663
+    },
+    {
+      "id": 51756058917315,
+      "member_id": 5,
+      "member_name": "Quang",
+      "delta": 10,
+      "reason": "Làm bài \/ Xung phong",
+      "created_at": "09:17 08\/12\/2026",
+      "timestampMs": 1796696252509
+    },
+    {
+      "id": 51754289897315,
+      "member_id": 5,
+      "member_name": "Quang",
+      "delta": 10,
+      "reason": "Làm bài \/ Xung phong",
+      "created_at": "09:17 08\/12\/2026",
+      "timestampMs": 1796696250740
+    },
+    {
+      "id": 51736385928468,
+      "member_id": 4,
+      "member_name": "Cường",
+      "delta": 10,
+      "reason": "Làm bài \/ Xung phong",
+      "created_at": "09:17 08\/12\/2026",
+      "timestampMs": 1796696232836
+    },
+    {
+      "id": 51735942450237,
+      "member_id": 4,
+      "member_name": "Cường",
+      "delta": 10,
+      "reason": "Làm bài \/ Xung phong",
+      "created_at": "09:17 08\/12\/2026",
+      "timestampMs": 1796696232393
+    },
+    {
+      "id": 51716676588082,
+      "member_id": 2,
+      "member_name": "Hương",
+      "delta": 10,
+      "reason": "Làm bài \/ Xung phong",
+      "created_at": "09:16 08\/12\/2026",
+      "timestampMs": 1796696213127
+    },
+    {
+      "id": 51716293436467,
+      "member_id": 2,
+      "member_name": "Hương",
+      "delta": -10,
+      "reason": "Bị nhắc",
+      "created_at": "09:16 08\/12\/2026",
+      "timestampMs": 1796696212744
+    },
+    {
+      "id": 51715931910236,
+      "member_id": 2,
+      "member_name": "Hương",
+      "delta": -10,
+      "reason": "Bị nhắc",
+      "created_at": "09:16 08\/12\/2026",
+      "timestampMs": 1796696212382
+    },
+    {
+      "id": 51711860351851,
+      "member_id": 2,
+      "member_name": "Hương",
+      "delta": 10,
+      "reason": "Làm bài \/ Xung phong",
+      "created_at": "09:16 08\/12\/2026",
+      "timestampMs": 1796696208311
+    },
+    {
+      "id": 51711520535851,
+      "member_id": 2,
+      "member_name": "Hương",
+      "delta": 10,
+      "reason": "Làm bài \/ Xung phong",
+      "created_at": "09:16 08\/12\/2026",
+      "timestampMs": 1796696207971
+    },
+    {
+      "id": 51689070833003,
+      "member_id": 1,
+      "member_name": "Vy",
+      "delta": 10,
+      "reason": "Làm bài \/ Xung phong",
+      "created_at": "09:16 08\/12\/2026",
+      "timestampMs": 1796696185521
+    },
+    {
+      "id": 51688547117080,
+      "member_id": 1,
+      "member_name": "Vy",
+      "delta": 10,
+      "reason": "Làm bài \/ Xung phong",
+      "created_at": "09:16 08\/12\/2026",
+      "timestampMs": 1796696184997
+    },
+    {
+      "id": 51687820194311,
+      "member_id": 1,
+      "member_name": "Vy",
+      "delta": 10,
+      "reason": "Làm bài \/ Xung phong",
+      "created_at": "09:16 08\/12\/2026",
+      "timestampMs": 1796696184270
     }
   ],
-  "weeks": []
+  "weeks": [],
+  "syncedAt": "09:18 08\/12\/2026",
+  "syncedAtMs": 1796696333754
 }
