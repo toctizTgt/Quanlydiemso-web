@@ -3,7 +3,7 @@
   "weeklyGoal": 100,
   "themeId": "graphite",
   "syncedAt": "09:55 08/12/2026",
-  "syncedAtMs": 1796698510181,
+  "syncedAtMs": 1796698530600,
   "members": [
     {
       "id": 1,
@@ -55,6 +55,16 @@
     }
   ],
   "logs": [
+    {
+      "id": 1796698530600,
+      "member_id": 6,
+      "member_name": "Khang",
+      "delta": -20,
+      "reason": "Nhắc",
+      "created_at": "09:55 08/12/2026",
+      "timestampMs": 1796698530600,
+      "noteOnly": true
+    },
     {
       "id": 1796698510181,
       "member_id": 2,
