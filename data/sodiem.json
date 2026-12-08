@@ -46,7 +46,7 @@
     {
       "id": 6,
       "name": "Khang",
-      "score": -20,
+      "score": -10,
       "role": "",
       "badges": [],
       "attendance": ""
@@ -180,6 +180,15 @@
       "timestampMs": 1796696184270
     },
     {
+      "id": 3115372575184,
+      "member_id": 6,
+      "member_name": "Khang",
+      "delta": 10,
+      "reason": "Làm bài \/ Xung phong",
+      "created_at": "10:27 08\/12\/2026",
+      "timestampMs": 1796700463969
+    },
+    {
       "id": 2916035103557,
       "member_id": 2,
       "member_name": "Hương",
@@ -208,6 +217,6 @@
     }
   ],
   "weeks": [],
-  "syncedAt": "10:25 08\/12\/2026",
-  "syncedAtMs": 1796700347461
+  "syncedAt": "10:27 08\/12\/2026",
+  "syncedAtMs": 1796700471517
 }
