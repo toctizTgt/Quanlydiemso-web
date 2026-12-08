@@ -1,4 +1,8 @@
 (() => {
+  const REPO = "toctizTgt/Quanlydiemso-web";
+  const BRANCH = "main";
+  const TOKEN_KEY = "sodiem_admin_token";
+
   const state = {
     data: null,
     sort: "default",
@@ -6,7 +10,8 @@
     logSearch: "",
     logType: "all",
     logMemberId: "",
-    sourceLabel: "Web"
+    sourceLabel: "Web",
+    adminToken: ""
   };
 
   const $ = (id) => document.getElementById(id);
@@ -30,12 +35,24 @@
     return d.getTime();
   }
 
+  function formatNowLabel(d = new Date()) {
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${pad(d.getHours())}:${pad(d.getMinutes())} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+  }
+
+  function utf8ToBase64(str) {
+    const bytes = new TextEncoder().encode(str);
+    let bin = "";
+    for (const b of bytes) bin += String.fromCharCode(b);
+    return btoa(bin);
+  }
+
   function showToast(msg) {
     const t = $("toast");
     t.textContent = msg;
     t.classList.add("show");
     clearTimeout(showToast._timer);
-    showToast._timer = setTimeout(() => t.classList.remove("show"), 2400);
+    showToast._timer = setTimeout(() => t.classList.remove("show"), 2600);
   }
 
   function escapeHtml(str) {
@@ -61,6 +78,95 @@
     });
   }
 
+  function updateAdminUi() {
+    const isAdmin = Boolean(state.adminToken);
+    const btn = $("btnAdminAuth");
+    btn.textContent = isAdmin ? "Admin · Đăng xuất" : "Đăng nhập Admin";
+    btn.classList.toggle("is-admin", isAdmin);
+    document.querySelectorAll(".admin-only").forEach((el) => {
+      el.hidden = !isAdmin;
+    });
+    if (state.data) renderLogs();
+  }
+
+  function initAdminSession() {
+    const saved = localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY) || "";
+    state.adminToken = saved;
+    updateAdminUi();
+  }
+
+  async function verifyAdminToken(token) {
+    const res = await fetch(`https://api.github.com/repos/${REPO}`, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: "application/vnd.github+json"
+      }
+    });
+    if (!res.ok) throw new Error("Token không hợp lệ hoặc hết hạn");
+    const repoInfo = await res.json();
+    if (!repoInfo.permissions || !repoInfo.permissions.push) {
+      throw new Error("Token không có quyền ghi vào repo");
+    }
+  }
+
+  async function pushDataToGitHub(commitMessage) {
+    if (!state.adminToken) throw new Error("Chưa đăng nhập Admin");
+    const apiUrl = `https://api.github.com/repos/${REPO}/contents/data/sodiem.json`;
+
+    let sha = null;
+    const getRes = await fetch(`${apiUrl}?ref=${BRANCH}&t=${Date.now()}`, {
+      headers: {
+        Authorization: `Bearer ${state.adminToken}`,
+        Accept: "application/vnd.github+json"
+      }
+    });
+    if (getRes.ok) {
+      const info = await getRes.json();
+      sha = info.sha || null;
+    }
+
+    const payloadObj = {
+      groupName: state.data.groupName,
+      weeklyGoal: state.data.weeklyGoal,
+      themeId: state.data.themeId || "paper",
+      syncedAt: state.data.syncedAt,
+      syncedAtMs: state.data.syncedAtMs || Date.now(),
+      members: state.data.members,
+      logs: state.data.logs.map((l) => ({
+        id: l.id,
+        member_id: l.memberId,
+        member_name: l.memberName,
+        delta: l.delta,
+        reason: l.reason,
+        created_at: l.createdAt,
+        timestampMs: l.timestampMs
+      })),
+      weeks: state.data.weeks
+    };
+
+    const body = {
+      message: commitMessage,
+      content: utf8ToBase64(JSON.stringify(payloadObj, null, 2)),
+      branch: BRANCH
+    };
+    if (sha) body.sha = sha;
+
+    const putRes = await fetch(apiUrl, {
+      method: "PUT",
+      headers: {
+        Authorization: `Bearer ${state.adminToken}`,
+        Accept: "application/vnd.github+json",
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(body)
+    });
+
+    if (!putRes.ok) {
+      const err = await putRes.json().catch(() => ({}));
+      throw new Error(err.message || `HTTP ${putRes.status}`);
+    }
+  }
+
   async function loadLiveJson() {
     $("syncStatus").textContent = "Đang tải...";
     try {
@@ -70,7 +176,7 @@
       state.data = normalizeData(json);
       state.sourceLabel = json.syncedAt ? `Đồng bộ: ${json.syncedAt}` : "Đã tải dữ liệu Web";
       renderAll();
-    } catch (err) {
+    } catch {
       $("syncStatus").textContent = "Không tải được dữ liệu";
       showToast("Không tải được ./data/sodiem.json");
     }
@@ -83,7 +189,9 @@
     return {
       groupName: raw.groupName || "Tổ 6",
       weeklyGoal: Number.isFinite(Number(raw.weeklyGoal)) ? Math.max(0, Number(raw.weeklyGoal)) : 100,
+      themeId: raw.themeId || "paper",
       syncedAt: raw.syncedAt || "",
+      syncedAtMs: Number(raw.syncedAtMs || 0),
       members: members.map((m, idx) => ({
         id: Number(m.id ?? idx + 1),
         name: String(m.name || `Thành viên ${idx + 1}`),
@@ -189,17 +297,21 @@
     const sel = $("logMemberFilter");
     const prev = state.logMemberId;
     const opts = [`<option value="">Tất cả thành viên</option>`];
+    const addOpts = [];
     for (const m of state.data.members) {
       opts.push(`<option value="${m.id}">${escapeHtml(m.name)}</option>`);
+      addOpts.push(`<option value="${m.id}">${escapeHtml(m.name)} (${fmtSigned(m.score)} đ)</option>`);
     }
     sel.innerHTML = opts.join("");
     sel.value = prev;
+    $("addLogMember").innerHTML = addOpts.join("");
   }
 
   function renderLogs() {
     const d = state.data;
     const todayMs = startOfTodayMs();
     const q = state.logSearch.trim().toLowerCase();
+    const isAdmin = Boolean(state.adminToken);
 
     const filtered = d.logs.filter((l) => {
       if (state.logType === "today" && l.timestampMs < todayMs) return false;
@@ -223,8 +335,35 @@
           <div class="log-time">${escapeHtml(l.createdAt)}</div>
         </div>
         <div class="log-delta ${l.delta > 0 ? "score-pos" : "score-neg"}">${fmtSigned(l.delta)}</div>
+        ${isAdmin ? `<button class="btn-del-log" type="button" data-log-id="${l.id}">Xóa</button>` : ""}
       </div>
     `).join("");
+
+    if (isAdmin) {
+      container.querySelectorAll(".btn-del-log").forEach((btn) => {
+        btn.addEventListener("click", () => handleDeleteLog(btn.dataset.logId));
+      });
+    }
+  }
+
+  async function handleDeleteLog(logId) {
+    const idx = state.data.logs.findIndex((l) => String(l.id) === String(logId));
+    if (idx < 0) return;
+    const target = state.data.logs[idx];
+    const member = state.data.members.find((m) => m.id === target.memberId);
+    if (member) member.score -= target.delta;
+    state.data.logs.splice(idx, 1);
+    state.data.syncedAt = formatNowLabel();
+    state.data.syncedAtMs = Date.now();
+    state.sourceLabel = `Admin: ${state.data.syncedAt}`;
+    renderAll();
+
+    try {
+      await pushDataToGitHub(`Delete log (${target.memberName})`);
+      showToast("Đã xóa log & cập nhật Web");
+    } catch (err) {
+      showToast(`Lỗi lưu Web: ${err.message}`);
+    }
   }
 
   function renderStats() {
@@ -339,6 +478,13 @@
     showToast("Đã tải file so_diem.csv");
   }
 
+  function openAddLogModal() {
+    if (!state.data || !state.data.members.length) return;
+    $("addLogDelta").value = "10";
+    $("addLogReason").value = "Làm bài / Xung phong";
+    $("addLogModal").hidden = false;
+  }
+
   function bindEvents() {
     document.querySelectorAll(".tab").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -414,9 +560,115 @@
     $("btnExportCsv").addEventListener("click", () => {
       if (state.data) exportCsv();
     });
+
+    // Admin Auth
+    $("btnAdminAuth").addEventListener("click", () => {
+      if (state.adminToken) {
+        state.adminToken = "";
+        localStorage.removeItem(TOKEN_KEY);
+        sessionStorage.removeItem(TOKEN_KEY);
+        updateAdminUi();
+        showToast("Đã đăng xuất Admin");
+      } else {
+        $("adminTokenInput").value = "";
+        $("adminLoginModal").hidden = false;
+        $("adminTokenInput").focus();
+      }
+    });
+
+    $("btnAdminCancel").addEventListener("click", () => {
+      $("adminLoginModal").hidden = true;
+    });
+
+    $("btnAdminSubmit").addEventListener("click", async () => {
+      const token = $("adminTokenInput").value.trim();
+      if (!token) {
+        showToast("Vui lòng nhập GitHub Token");
+        return;
+      }
+      const btn = $("btnAdminSubmit");
+      btn.disabled = true;
+      btn.textContent = "Đang kiểm tra...";
+      try {
+        await verifyAdminToken(token);
+        state.adminToken = token;
+        if ($("adminRemember").checked) {
+          localStorage.setItem(TOKEN_KEY, token);
+        } else {
+          sessionStorage.setItem(TOKEN_KEY, token);
+        }
+        $("adminLoginModal").hidden = true;
+        updateAdminUi();
+        showToast("Đã đăng nhập quyền Admin");
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Đăng nhập";
+      }
+    });
+
+    // Add Log
+    $("btnAddLogTop").addEventListener("click", openAddLogModal);
+    $("btnAddLogTab").addEventListener("click", openAddLogModal);
+    $("btnAddLogCancel").addEventListener("click", () => {
+      $("addLogModal").hidden = true;
+    });
+
+    document.querySelectorAll("#addLogPresets .chip").forEach((ch) => {
+      ch.addEventListener("click", () => {
+        $("addLogDelta").value = ch.dataset.delta;
+        $("addLogReason").value = ch.dataset.reason;
+      });
+    });
+
+    $("btnAddLogSave").addEventListener("click", async () => {
+      const memberId = Number($("addLogMember").value);
+      const delta = Number($("addLogDelta").value);
+      const reason = $("addLogReason").value.trim() || "Khác";
+      if (!Number.isFinite(delta) || delta === 0) {
+        showToast("Số điểm phải khác 0");
+        return;
+      }
+      const member = state.data.members.find((m) => m.id === memberId);
+      if (!member) return;
+
+      const btn = $("btnAddLogSave");
+      btn.disabled = true;
+      btn.textContent = "Đang lưu...";
+
+      const nowMs = Date.now();
+      const nowLabel = formatNowLabel(new Date(nowMs));
+      member.score += delta;
+      state.data.logs.unshift({
+        id: nowMs,
+        memberId: member.id,
+        memberName: member.name,
+        delta,
+        reason,
+        createdAt: nowLabel,
+        timestampMs: nowMs
+      });
+      state.data.syncedAt = nowLabel;
+      state.data.syncedAtMs = nowMs;
+      state.sourceLabel = `Admin: ${nowLabel}`;
+      renderAll();
+
+      try {
+        await pushDataToGitHub(`Add log: ${member.name} (${fmtSigned(delta)})`);
+        $("addLogModal").hidden = true;
+        showToast(`Đã thêm log (${member.name} ${fmtSigned(delta)}) & gửi lên Web`);
+      } catch (err) {
+        showToast(`Lỗi gửi lên Web: ${err.message}`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Lưu & Gửi lên Web";
+      }
+    });
   }
 
   initTheme();
+  initAdminSession();
   bindEvents();
   loadLiveJson();
 })();

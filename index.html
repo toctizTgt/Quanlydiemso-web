@@ -18,6 +18,7 @@
         <label class="btn-ghost file-btn" for="jsonFileInput" title="Nhập file .json từ điện thoại">Nhập JSON</label>
         <input id="jsonFileInput" type="file" accept=".json,application/json" hidden />
         <button class="btn-ghost" id="btnThemeToggle" type="button" title="Đổi giao diện Sáng / Tối">Tối</button>
+        <button class="btn-ghost" id="btnAdminAuth" type="button">Đăng nhập Admin</button>
       </div>
     </header>
 
@@ -55,6 +56,7 @@
             <option value="asc">Thấp → Cao</option>
           </select>
           <div class="toolbar-spacer"></div>
+          <button class="btn-primary admin-only" id="btnAddLogTop" type="button" hidden>+ Thêm log</button>
           <button class="btn-subtle" id="btnCopyReport" type="button">Copy báo cáo</button>
           <button class="btn-subtle" id="btnExportCsv" type="button">Xuất CSV</button>
         </div>
@@ -69,6 +71,7 @@
           <select id="logMemberFilter" class="select" aria-label="Lọc thành viên">
             <option value="">Tất cả thành viên</option>
           </select>
+          <button class="btn-primary admin-only" id="btnAddLogTab" type="button" hidden>+ Thêm log</button>
         </div>
         <div class="chip-row" id="logTypeChips">
           <button class="chip active" data-type="all" type="button">Tất cả</button>
@@ -129,6 +132,58 @@
         </div>
       </section>
     </main>
+
+    <!-- Admin Login Modal -->
+    <div id="adminLoginModal" class="modal-backdrop" hidden>
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="adminModalTitle">
+        <h3 id="adminModalTitle" class="modal-title">Đăng nhập Admin</h3>
+        <p class="modal-desc">Nhập GitHub Token có quyền ghi vào repo <code>toctizTgt/Quanlydiemso-web</code> để thêm hoặc xóa log trực tiếp trên Web.</p>
+        <label class="field-label" for="adminTokenInput">GitHub Token</label>
+        <input id="adminTokenInput" class="input full-width" type="password" placeholder="github_pat_..." autocomplete="off" />
+        <label class="checkbox-row">
+          <input id="adminRemember" type="checkbox" checked />
+          <span>Ghi nhớ trên trình duyệt này</span>
+        </label>
+        <div class="modal-actions">
+          <button class="btn-ghost" id="btnAdminCancel" type="button">Hủy</button>
+          <button class="btn-primary" id="btnAdminSubmit" type="button">Đăng nhập</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Add Log Modal -->
+    <div id="addLogModal" class="modal-backdrop" hidden>
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="addLogTitle">
+        <h3 id="addLogTitle" class="modal-title">Thêm log điểm</h3>
+        <label class="field-label" for="addLogMember">Thành viên</label>
+        <select id="addLogMember" class="select full-width"></select>
+
+        <div class="field-label" style="margin-top: 12px;">Chọn nhanh</div>
+        <div class="chip-row" id="addLogPresets">
+          <button class="chip" type="button" data-delta="10" data-reason="Làm bài / Xung phong">+10 Xung phong</button>
+          <button class="chip" type="button" data-delta="-10" data-reason="Đi trễ">−10 Đi trễ</button>
+          <button class="chip" type="button" data-delta="-10" data-reason="Bị nhắc">−10 Bị nhắc</button>
+          <button class="chip" type="button" data-delta="-20" data-reason="Không làm bài">−20 Không bài</button>
+          <button class="chip" type="button" data-delta="-30" data-reason="Không thuộc bài">−30 Thuộc bài</button>
+        </div>
+
+        <div class="modal-row">
+          <div style="flex: 0 0 110px;">
+            <label class="field-label" for="addLogDelta">Số điểm</label>
+            <input id="addLogDelta" class="input full-width" type="number" placeholder="+10 / -10" />
+          </div>
+          <div style="flex: 1;">
+            <label class="field-label" for="addLogReason">Lý do</label>
+            <input id="addLogReason" class="input full-width" type="text" placeholder="Nhập lý do..." />
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn-ghost" id="btnAddLogCancel" type="button">Hủy</button>
+          <button class="btn-primary" id="btnAddLogSave" type="button">Lưu &amp; Gửi lên Web</button>
+        </div>
+      </div>
+    </div>
 
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
   </div>
