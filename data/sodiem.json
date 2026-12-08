@@ -1,7 +1,7 @@
 {
   "groupName": "Tổ 6",
-  "weeklyGoal": 100,
-  "themeId": "graphite",
+  "weeklyGoal": 200,
+  "themeId": "paper",
   "members": [
     {
       "id": 1,
@@ -208,6 +208,6 @@
     }
   ],
   "weeks": [],
-  "syncedAt": "10:24 08\/12\/2026",
-  "syncedAtMs": 1796700271195
+  "syncedAt": "10:25 08\/12\/2026",
+  "syncedAtMs": 1796700347461
 }
