@@ -2,6 +2,8 @@
   "groupName": "Tổ 6",
   "weeklyGoal": 100,
   "themeId": "paper",
+  "syncedAt": "09:47 08/12/2026",
+  "syncedAtMs": 1796698021444,
   "members": [
     {
       "id": 1,
@@ -14,7 +16,7 @@
     {
       "id": 2,
       "name": "Hương",
-      "score": 10,
+      "score": -10,
       "role": "",
       "badges": [],
       "attendance": ""
@@ -54,12 +56,21 @@
   ],
   "logs": [
     {
+      "id": 1796698021444,
+      "member_id": 2,
+      "member_name": "Hương",
+      "delta": -20,
+      "reason": "Nhắc",
+      "created_at": "09:47 08/12/2026",
+      "timestampMs": 1796698021444
+    },
+    {
       "id": 51763342157931,
       "member_id": 6,
       "member_name": "Khang",
       "delta": -10,
       "reason": "Bị nhắc",
-      "created_at": "09:17 08\/12\/2026",
+      "created_at": "09:17 08/12/2026",
       "timestampMs": 1796696259792
     },
     {
@@ -68,7 +79,7 @@
       "member_name": "Khang",
       "delta": -10,
       "reason": "Bị nhắc",
-      "created_at": "09:17 08\/12\/2026",
+      "created_at": "09:17 08/12/2026",
       "timestampMs": 1796696258663
     },
     {
@@ -76,8 +87,8 @@
       "member_id": 5,
       "member_name": "Quang",
       "delta": 10,
-      "reason": "Làm bài \/ Xung phong",
-      "created_at": "09:17 08\/12\/2026",
+      "reason": "Làm bài / Xung phong",
+      "created_at": "09:17 08/12/2026",
       "timestampMs": 1796696252509
     },
     {
@@ -85,8 +96,8 @@
       "member_id": 5,
       "member_name": "Quang",
       "delta": 10,
-      "reason": "Làm bài \/ Xung phong",
-      "created_at": "09:17 08\/12\/2026",
+      "reason": "Làm bài / Xung phong",
+      "created_at": "09:17 08/12/2026",
       "timestampMs": 1796696250740
     },
     {
@@ -94,8 +105,8 @@
       "member_id": 4,
       "member_name": "Cường",
       "delta": 10,
-      "reason": "Làm bài \/ Xung phong",
-      "created_at": "09:17 08\/12\/2026",
+      "reason": "Làm bài / Xung phong",
+      "created_at": "09:17 08/12/2026",
       "timestampMs": 1796696232836
     },
     {
@@ -103,8 +114,8 @@
       "member_id": 4,
       "member_name": "Cường",
       "delta": 10,
-      "reason": "Làm bài \/ Xung phong",
-      "created_at": "09:17 08\/12\/2026",
+      "reason": "Làm bài / Xung phong",
+      "created_at": "09:17 08/12/2026",
       "timestampMs": 1796696232393
     },
     {
@@ -112,8 +123,8 @@
       "member_id": 2,
       "member_name": "Hương",
       "delta": 10,
-      "reason": "Làm bài \/ Xung phong",
-      "created_at": "09:16 08\/12\/2026",
+      "reason": "Làm bài / Xung phong",
+      "created_at": "09:16 08/12/2026",
       "timestampMs": 1796696213127
     },
     {
@@ -122,7 +133,7 @@
       "member_name": "Hương",
       "delta": -10,
       "reason": "Bị nhắc",
-      "created_at": "09:16 08\/12\/2026",
+      "created_at": "09:16 08/12/2026",
       "timestampMs": 1796696212744
     },
     {
@@ -131,7 +142,7 @@
       "member_name": "Hương",
       "delta": -10,
       "reason": "Bị nhắc",
-      "created_at": "09:16 08\/12\/2026",
+      "created_at": "09:16 08/12/2026",
       "timestampMs": 1796696212382
     },
     {
@@ -139,8 +150,8 @@
       "member_id": 2,
       "member_name": "Hương",
       "delta": 10,
-      "reason": "Làm bài \/ Xung phong",
-      "created_at": "09:16 08\/12\/2026",
+      "reason": "Làm bài / Xung phong",
+      "created_at": "09:16 08/12/2026",
       "timestampMs": 1796696208311
     },
     {
@@ -148,8 +159,8 @@
       "member_id": 2,
       "member_name": "Hương",
       "delta": 10,
-      "reason": "Làm bài \/ Xung phong",
-      "created_at": "09:16 08\/12\/2026",
+      "reason": "Làm bài / Xung phong",
+      "created_at": "09:16 08/12/2026",
       "timestampMs": 1796696207971
     },
     {
@@ -157,8 +168,8 @@
       "member_id": 1,
       "member_name": "Vy",
       "delta": 10,
-      "reason": "Làm bài \/ Xung phong",
-      "created_at": "09:16 08\/12\/2026",
+      "reason": "Làm bài / Xung phong",
+      "created_at": "09:16 08/12/2026",
       "timestampMs": 1796696185521
     },
     {
@@ -166,8 +177,8 @@
       "member_id": 1,
       "member_name": "Vy",
       "delta": 10,
-      "reason": "Làm bài \/ Xung phong",
-      "created_at": "09:16 08\/12\/2026",
+      "reason": "Làm bài / Xung phong",
+      "created_at": "09:16 08/12/2026",
       "timestampMs": 1796696184997
     },
     {
@@ -175,12 +186,10 @@
       "member_id": 1,
       "member_name": "Vy",
       "delta": 10,
-      "reason": "Làm bài \/ Xung phong",
-      "created_at": "09:16 08\/12\/2026",
+      "reason": "Làm bài / Xung phong",
+      "created_at": "09:16 08/12/2026",
       "timestampMs": 1796696184270
     }
   ],
-  "weeks": [],
-  "syncedAt": "09:18 08\/12\/2026",
-  "syncedAtMs": 1796696333754
+  "weeks": []
 }
