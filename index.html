@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=20261208e" />
+  <link rel="stylesheet" href="./styles.css?v=20261208f" />
 </head>
 <body>
   <div class="canvas-frame">
@@ -111,6 +111,7 @@
           <button class="tab" data-tab="logs" role="tab" aria-selected="false">Nhật ký <span class="tab-count" id="logsCount">0</span></button>
           <button class="tab" data-tab="stats" role="tab" aria-selected="false">Thống kê</button>
           <button class="tab" data-tab="forum" role="tab" aria-selected="false">Diễn đàn <span class="tab-count" id="forumCount">0</span></button>
+          <button class="tab admin-only" data-tab="visits" role="tab" aria-selected="false" hidden>Truy cập <span class="tab-count" id="visitsCount">0</span></button>
           <span class="tab-indicator" id="tabIndicator" aria-hidden="true"></span>
         </nav>
 
@@ -215,6 +216,18 @@
             <div id="forumNotice" class="forum-notice" hidden></div>
             <div id="forumList"></div>
           </section>
+
+          <!-- Tab 5: Admin-only Visitor Access History -->
+          <section id="tab-visits" class="tab-panel admin-only" hidden>
+            <div class="toolbar">
+              <button class="btn-subtle" id="btnRefreshVisits" type="button">Làm mới lịch sử</button>
+              <button class="btn-subtle" id="btnConfigCollector" type="button">Cấu hình Collector</button>
+              <div class="toolbar-spacer"></div>
+              <button class="btn-del-log" id="btnClearVisits" type="button">Xóa lịch sử</button>
+            </div>
+            <div id="visitsNotice" class="forum-notice"></div>
+            <div class="ledger-list" id="visitsList"></div>
+          </section>
         </main>
       </div>
     </div>
@@ -309,8 +322,25 @@
     </div>
   </div>
 
+  <!-- Collector Config Modal (Admin) -->
+  <div id="collectorConfigModal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="collectorTitle">
+      <h3 id="collectorTitle" class="modal-title">Cấu hình Lịch sử truy cập</h3>
+      <p class="modal-desc">Dán URL Google Apps Script Web App để ghi nhận lượt truy cập từ các trình duyệt điện thoại khác (tự động bỏ qua Admin).</p>
+      <label class="field-label" for="collectorUrlInput">URL Web App (Google Apps Script / Worker)</label>
+      <input id="collectorUrlInput" class="input full-width" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+      <div class="modal-actions" style="justify-content: space-between;">
+        <button class="btn-subtle" id="btnCopyGasCode" type="button">Copy code Apps Script</button>
+        <div style="display:flex;gap:8px;">
+          <button class="btn-ghost" id="btnCollectorCancel" type="button">Hủy</button>
+          <button class="btn-primary" id="btnCollectorSave" type="button">Lưu</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./app.js?v=20261208e"></script>
+  <script src="./app.js?v=20261208f"></script>
 </body>
 </html>

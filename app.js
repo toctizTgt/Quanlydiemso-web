@@ -6,6 +6,8 @@
   const state = {
     data: null,
     selectedMemberId: null,
+    config: { accessLogUrl: "" },
+    visits: [],
     forum: { posts: [], privateQa: [] },
     issueForum: [],
     issueQa: [],
@@ -157,8 +159,18 @@
     document.querySelectorAll(".admin-only").forEach((el) => {
       el.hidden = !isAdmin;
     });
+    if (!isAdmin) {
+      const visitsTab = document.querySelector('#tabsNav .tab[data-tab="visits"]');
+      if (visitsTab && visitsTab.classList.contains("active")) {
+        document.querySelector('#tabsNav .tab[data-tab="scoreboard"]')?.click();
+      }
+    } else if (state.config.accessLogUrl) {
+      loadVisits();
+    }
     if (state.data) renderLogs();
     renderForum();
+    renderVisits();
+    requestAnimationFrame(moveTabIndicator);
   }
 
   function initAdminSession() {
@@ -1397,12 +1409,208 @@
     });
   }
 
+  function detectDeviceInfo() {
+    const ua = navigator.userAgent || "";
+    const os = /Android/i.test(ua) ? "Android"
+      : /iPhone|iPad|iPod/i.test(ua) ? "iOS"
+      : /Windows/i.test(ua) ? "Windows"
+      : /Mac OS X/i.test(ua) ? "macOS"
+      : /Linux/i.test(ua) ? "Linux" : "Khác";
+
+    const browser = /Zalo/i.test(ua) ? "Zalo Browser"
+      : /FBAN|FBAV/i.test(ua) ? "Facebook Browser"
+      : /EdgA|Edg/i.test(ua) ? "Edge"
+      : /SamsungBrowser/i.test(ua) ? "Samsung Internet"
+      : /OPR|Opera/i.test(ua) ? "Opera"
+      : /Firefox|FxiOS/i.test(ua) ? "Firefox"
+      : /CriOS|Chrome/i.test(ua) ? "Chrome"
+      : /Safari/i.test(ua) ? "Safari" : "Trình duyệt khác";
+
+    const device = /Mobile|Android|iPhone|iPod/i.test(ua) ? "Điện thoại"
+      : /iPad|Tablet/i.test(ua) ? "Máy tính bảng" : "Máy tính";
+
+    return { ua, os, browser, device };
+  }
+
+  async function loadConfigAndTrackVisit() {
+    try {
+      const res = await fetch(`./data/config.json?t=${Date.now()}`, { cache: "no-store" });
+      if (res.ok) {
+        const cfg = await res.json();
+        state.config.accessLogUrl = String(cfg.accessLogUrl || "").trim();
+      }
+    } catch {
+      // ignore
+    }
+
+    const isAdmin = Boolean(state.adminToken || localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY));
+    if (isAdmin) {
+      if (state.config.accessLogUrl) loadVisits();
+      return;
+    }
+
+    if (!state.config.accessLogUrl || sessionStorage.getItem("sodiem_visit_logged")) return;
+    sessionStorage.setItem("sodiem_visit_logged", "1");
+
+    const info = detectDeviceInfo();
+    const payload = {
+      ts: Date.now(),
+      time: formatNowLabel(),
+      device: info.device,
+      browser: info.browser,
+      os: info.os,
+      screen: `${window.screen?.width || 0}×${window.screen?.height || 0}`,
+      lang: navigator.language || "",
+      ref: document.referrer || "Truy cập trực tiếp",
+      ua: info.ua
+    };
+
+    try {
+      await fetch(state.config.accessLogUrl, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+    } catch {
+      // ignore tracking errors
+    }
+  }
+
+  async function loadVisits() {
+    if (!state.adminToken || !state.config.accessLogUrl) {
+      renderVisits();
+      return;
+    }
+    try {
+      const sep = state.config.accessLogUrl.includes("?") ? "&" : "?";
+      const res = await fetch(`${state.config.accessLogUrl}${sep}t=${Date.now()}`, { cache: "no-store" });
+      if (res.ok) {
+        const j = await res.json();
+        state.visits = Array.isArray(j.visits) ? j.visits : (Array.isArray(j) ? j : []);
+      }
+    } catch {
+      // ignore
+    }
+    renderVisits();
+  }
+
+  function renderVisits() {
+    const isAdmin = Boolean(state.adminToken);
+    if (!isAdmin) return;
+    $("visitsCount").textContent = String(state.visits.length);
+
+    const notice = $("visitsNotice");
+    const listEl = $("visitsList");
+
+    if (!state.config.accessLogUrl) {
+      notice.textContent = "Chưa cấu hình URL Collector. Bấm 'Cấu hình Collector' → 'Copy code Apps Script' để tạo endpoint miễn phí nhận lịch sử truy cập từ các điện thoại khác (tự động bỏ qua Admin).";
+      listEl.innerHTML = `<div class="empty-state">Chưa có dữ liệu lịch sử truy cập.</div>`;
+      return;
+    }
+
+    const mobileCount = state.visits.filter((v) => v.device === "Điện thoại").length;
+    notice.textContent = `Tổng ${state.visits.length} lượt truy cập (không tính Admin) · ${mobileCount} lượt từ điện thoại.`;
+
+    if (state.visits.length === 0) {
+      listEl.innerHTML = `<div class="empty-state">Chưa có trình duyệt khác truy cập.</div>`;
+      return;
+    }
+
+    listEl.innerHTML = state.visits.slice(0, 200).map((v, idx) => `
+      <div class="log-row" style="--i:${idx}">
+        <div class="log-main">
+          <div class="log-title"><strong>${escapeHtml(v.device || "Thiết bị")} · ${escapeHtml(v.browser || "Trình duyệt")}</strong> (${escapeHtml(v.os || "")})</div>
+          <div class="log-time">${escapeHtml(v.time || "")} · Màn hình ${escapeHtml(v.screen || "?")} · ${escapeHtml(v.ref || "Trực tiếp")}</div>
+        </div>
+        <span class="pill accent">${escapeHtml(v.lang || "vi")}</span>
+      </div>
+    `).join("");
+  }
+
+  function bindVisitEvents() {
+    $("btnRefreshVisits").addEventListener("click", () => {
+      loadVisits();
+      showToast("Đã làm mới lịch sử truy cập");
+    });
+
+    $("btnConfigCollector").addEventListener("click", () => {
+      $("collectorUrlInput").value = state.config.accessLogUrl || "";
+      $("collectorConfigModal").hidden = false;
+    });
+
+    $("btnCollectorCancel").addEventListener("click", () => {
+      $("collectorConfigModal").hidden = true;
+    });
+
+    $("btnCopyGasCode").addEventListener("click", async () => {
+      const gasCode = `function doPost(e) {
+  var props = PropertiesService.getScriptProperties();
+  var list = JSON.parse(props.getProperty("visits") || "[]");
+  var item = JSON.parse(e.postData.contents || "{}");
+  list.unshift(item);
+  if (list.length > 200) list = list.slice(0, 200);
+  props.setProperty("visits", JSON.stringify(list));
+  return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
+}
+function doGet(e) {
+  var props = PropertiesService.getScriptProperties();
+  if (e && e.parameter && e.parameter.action === "clear") {
+    props.setProperty("visits", "[]");
+    return ContentService.createTextOutput(JSON.stringify({ ok: true, visits: [] })).setMimeType(ContentService.MimeType.JSON);
+  }
+  var list = JSON.parse(props.getProperty("visits") || "[]");
+  return ContentService.createTextOutput(JSON.stringify({ visits: list })).setMimeType(ContentService.MimeType.JSON);
+}`;
+      try {
+        await navigator.clipboard.writeText(gasCode);
+        showToast("Đã copy code Google Apps Script");
+      } catch {
+        showToast("Không copy được");
+      }
+    });
+
+    $("btnCollectorSave").addEventListener("click", async () => {
+      const url = $("collectorUrlInput").value.trim();
+      const btn = $("btnCollectorSave");
+      btn.disabled = true;
+      btn.textContent = "Đang lưu...";
+      try {
+        state.config.accessLogUrl = url;
+        await pushFileToGitHub("data/config.json", state.config, "Update access log collector URL");
+        $("collectorConfigModal").hidden = true;
+        showToast("Đã lưu cấu hình lên Web");
+        loadVisits();
+      } catch (err) {
+        showToast(`Lỗi lưu cấu hình: ${err.message}`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Lưu";
+      }
+    });
+
+    $("btnClearVisits").addEventListener("click", async () => {
+      if (!state.config.accessLogUrl) return;
+      try {
+        const sep = state.config.accessLogUrl.includes("?") ? "&" : "?";
+        await fetch(`${state.config.accessLogUrl}${sep}action=clear&t=${Date.now()}`);
+        state.visits = [];
+        renderVisits();
+        showToast("Đã xóa lịch sử truy cập");
+      } catch (err) {
+        showToast(`Không xóa được: ${err.message}`);
+      }
+    });
+  }
+
   initTheme();
   initAdminSession();
   bindEvents();
   bindWheelInteractions();
   bindForumEvents();
+  bindVisitEvents();
   requestAnimationFrame(moveTabIndicator);
   loadLiveJson();
   loadForumData();
+  loadConfigAndTrackVisit();
 })();
