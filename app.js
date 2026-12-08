@@ -20,10 +20,28 @@
     adminToken: ""
   };
 
+  const wheel = {
+    pos: 0,
+    target: 0,
+    vel: 0,
+    dragging: false,
+    dragMoved: false,
+    pointerId: null,
+    startX: 0,
+    lastX: 0,
+    lastTime: 0,
+    startPos: 0,
+    rafId: null,
+    scoreRafId: null,
+    displayedScore: 0,
+    activeIndex: -1,
+    cardNodes: []
+  };
+
   const $ = (id) => document.getElementById(id);
 
   function fmtSigned(n) {
-    const v = Number(n) || 0;
+    const v = Math.round(Number(n) || 0);
     if (v > 0) return `+${v}`;
     if (v < 0) return `−${Math.abs(v)}`;
     return "0";
@@ -53,6 +71,18 @@
     return btoa(bin);
   }
 
+  function wrapDelta(diff, n) {
+    if (n <= 0) return 0;
+    let d = ((diff % n) + n) % n;
+    if (d > n / 2) d -= n;
+    return d;
+  }
+
+  function wrapIndex(i, n) {
+    if (n <= 0) return 0;
+    return ((i % n) + n) % n;
+  }
+
   function showToast(msg) {
     const t = $("toast");
     t.textContent = msg;
@@ -67,6 +97,41 @@
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
+  }
+
+  function moveTabIndicator() {
+    const activeTab = document.querySelector("#tabsNav .tab.active");
+    const ind = $("tabIndicator");
+    if (!activeTab || !ind) return;
+    ind.style.width = `${activeTab.offsetWidth}px`;
+    ind.style.transform = `translateX(${activeTab.offsetLeft}px)`;
+  }
+
+  function animateHeroScore(targetVal) {
+    const el = $("heroMemberScore");
+    const fromVal = Number.isFinite(wheel.displayedScore) ? wheel.displayedScore : targetVal;
+    el.className = `hero-score-val ${scoreClass(targetVal)}`;
+    if (wheel.scoreRafId) cancelAnimationFrame(wheel.scoreRafId);
+    if (fromVal === targetVal) {
+      el.textContent = `${fmtSigned(targetVal)} đ`;
+      return;
+    }
+    const start = performance.now();
+    const duration = 260;
+    const step = (now) => {
+      const t = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      const cur = Math.round(fromVal + (targetVal - fromVal) * eased);
+      wheel.displayedScore = cur;
+      el.textContent = `${fmtSigned(cur)} đ`;
+      if (t < 1) {
+        wheel.scoreRafId = requestAnimationFrame(step);
+      } else {
+        wheel.displayedScore = targetVal;
+        el.textContent = `${fmtSigned(targetVal)} đ`;
+      }
+    };
+    wheel.scoreRafId = requestAnimationFrame(step);
   }
 
   function applyTheme(dark) {
@@ -222,13 +287,15 @@
         state.issueQa = qaList;
       }
     } catch {
-      // ignore rate limit / offline
+      // ignore
     }
     renderForum();
   }
 
   async function loadLiveJson() {
     $("syncStatus").textContent = "Đang tải...";
+    $("refreshIcon").classList.add("spinning");
+    $("outerPlus").classList.add("spin");
     try {
       const res = await fetch(`./data/sodiem.json?t=${Date.now()}`, { cache: "no-store" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -239,6 +306,11 @@
     } catch {
       $("syncStatus").textContent = "Không tải được dữ liệu";
       showToast("Không tải được ./data/sodiem.json");
+    } finally {
+      setTimeout(() => {
+        $("refreshIcon").classList.remove("spinning");
+        $("outerPlus").classList.remove("spin");
+      }, 350);
     }
   }
 
@@ -282,8 +354,7 @@
     $("groupName").textContent = d.groupName.toLowerCase();
     $("syncStatus").textContent = state.sourceLabel;
 
-    const totalEl = $("totalScore");
-    totalEl.textContent = `${fmtSigned(total)} đ`;
+    $("totalScore").textContent = `${fmtSigned(total)} đ`;
     $("summaryMeta").textContent = `${d.members.length} thành viên · ${d.logs.length} lượt chấm`;
     $("logsCount").textContent = String(d.logs.length);
     $("heroHeadline").textContent = `Chọn thành viên ${d.groupName}`;
@@ -298,103 +369,310 @@
       $("goalFill").style.width = "0%";
     }
 
-    renderHeroStage();
+    buildWheelDom();
     renderScoreboard();
     renderLogMemberOptions();
     renderLogs();
     renderStats();
+    requestAnimationFrame(moveTabIndicator);
   }
 
-  function renderHeroStage() {
+  /* ====== Circular Draggable Wheel Engine ====== */
+  function buildWheelDom() {
     const d = state.data;
     if (!d || !d.members.length) return;
-
     const sorted = [...d.members].sort((a, b) => b.score - a.score);
-    let selected = d.members.find((m) => m.id === state.selectedMemberId);
-    if (!selected) {
-      selected = sorted[0];
-      state.selectedMemberId = selected.id;
+
+    // Choose initial index if unset
+    let idx = d.members.findIndex((m) => m.id === state.selectedMemberId);
+    if (idx < 0) {
+      const topId = sorted[0].id;
+      idx = Math.max(0, d.members.findIndex((m) => m.id === topId));
+      state.selectedMemberId = d.members[idx].id;
+      wheel.pos = idx;
+      wheel.target = idx;
     }
 
+    const track = $("wheelTrack");
+    track.innerHTML = "";
+    wheel.cardNodes = [];
+
+    d.members.forEach((m, i) => {
+      const mRank = sorted.findIndex((x) => x.id === m.id) + 1;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "wheel-card";
+      btn.dataset.index = String(i);
+      const dur = (4.0 + (i % 4) * 0.45).toFixed(2);
+      const delay = ((i % 5) * -0.8).toFixed(2);
+      btn.innerHTML = `
+        <div class="wheel-card-inner" style="--breath-dur:${dur}s;--breath-delay:${delay}s">
+          <div class="float-rank">#${String(mRank).padStart(2, "0")}</div>
+          <div class="float-name">${escapeHtml(m.name)}</div>
+          <div class="float-score ${scoreClass(m.score)}">${fmtSigned(m.score)} đ</div>
+        </div>
+      `;
+      btn.addEventListener("click", () => {
+        if (wheel.dragMoved) return;
+        spinWheelToIndex(i);
+      });
+      track.appendChild(btn);
+      wheel.cardNodes.push(btn);
+    });
+
+    // Dots indicator
+    const dotsEl = $("wheelDots");
+    dotsEl.innerHTML = d.members.map((m, i) =>
+      `<button class="wheel-dot" type="button" data-dot="${i}" aria-label="${escapeHtml(m.name)}"></button>`
+    ).join("");
+    dotsEl.querySelectorAll(".wheel-dot").forEach((dot) => {
+      dot.addEventListener("click", () => spinWheelToIndex(Number(dot.dataset.dot)));
+    });
+
+    wheel.activeIndex = -1;
+    updateWheelVisuals(true);
+  }
+
+  function spinWheelToIndex(targetIdx) {
+    if (!state.data || !state.data.members.length) return;
+    const n = state.data.members.length;
+    const delta = wrapDelta(targetIdx - wheel.pos, n);
+    wheel.target = wheel.pos + delta;
+    startWheelLoop();
+  }
+
+  function spinWheelByStep(step) {
+    if (!state.data || !state.data.members.length) return;
+    wheel.target = Math.round(wheel.target) + step;
+    startWheelLoop();
+  }
+
+  function updateHeroContent(idx, animate) {
+    const d = state.data;
+    if (!d || !d.members.length) return;
+    const selected = d.members[idx];
+    if (!selected) return;
+
+    state.selectedMemberId = selected.id;
+    const sorted = [...d.members].sort((a, b) => b.score - a.score);
     const rank = sorted.findIndex((m) => m.id === selected.id) + 1;
-    const todayMs = startOfTodayMs();
-    const todayMap = new Map();
-    for (const l of d.logs) {
-      if (!l.noteOnly && l.timestampMs >= todayMs) {
-        todayMap.set(l.memberId, (todayMap.get(l.memberId) || 0) + l.delta);
-      }
-    }
 
-    const cp = d.logs.filter((l) => !l.noteOnly && l.memberId === selected.id && l.delta > 0).length;
-    const cn = d.logs.filter((l) => !l.noteOnly && l.memberId === selected.id && l.delta < 0).length;
-    const todayDelta = todayMap.get(selected.id) || 0;
+    const todayMs = startOfTodayMs();
+    let todayDelta = 0;
+    let cp = 0;
+    let cn = 0;
+    for (const l of d.logs) {
+      if (l.noteOnly || l.memberId !== selected.id) continue;
+      if (l.timestampMs >= todayMs) todayDelta += l.delta;
+      if (l.delta > 0) cp++;
+      else if (l.delta < 0) cn++;
+    }
 
     const centerEl = $("heroCenter");
-    centerEl.style.animation = "none";
-    void centerEl.offsetWidth;
-    centerEl.style.animation = "";
+    if (animate) {
+      centerEl.classList.remove("switching");
+      void centerEl.offsetWidth;
+      centerEl.classList.add("switching");
+    }
 
     $("heroKicker").textContent = `HẠNG ${String(rank).padStart(2, "0")} / ${String(d.members.length).padStart(2, "0")}${rank === 1 ? " · DẪN ĐẦU" : ""}`;
     $("heroMemberName").textContent = selected.name;
 
     const pills = [];
-    if (selected.role) pills.push(`<span class="hero-pill">${escapeHtml(selected.role)}</span>`);
-    if (todayDelta !== 0) pills.push(`<span class="hero-pill ${todayDelta > 0 ? "pos" : "neg"}">Hôm nay ${fmtSigned(todayDelta)}</span>`);
-    if (selected.attendance && selected.attendance !== "Có mặt") pills.push(`<span class="hero-pill neg">${escapeHtml(selected.attendance)}</span>`);
-    for (const b of selected.badges) pills.push(`<span class="hero-pill">${escapeHtml(b)}</span>`);
+    let pIdx = 0;
+    if (selected.role) pills.push(`<span class="hero-pill" style="--i:${pIdx++}">${escapeHtml(selected.role)}</span>`);
+    if (todayDelta !== 0) pills.push(`<span class="hero-pill ${todayDelta > 0 ? "pos" : "neg"}" style="--i:${pIdx++}">Hôm nay ${fmtSigned(todayDelta)}</span>`);
+    if (selected.attendance && selected.attendance !== "Có mặt") pills.push(`<span class="hero-pill neg" style="--i:${pIdx++}">${escapeHtml(selected.attendance)}</span>`);
+    for (const b of selected.badges) pills.push(`<span class="hero-pill" style="--i:${pIdx++}">${escapeHtml(b)}</span>`);
     $("heroMemberPills").innerHTML = pills.join("");
-
-    const scoreEl = $("heroMemberScore");
-    scoreEl.textContent = `${fmtSigned(selected.score)} đ`;
-    scoreEl.className = `hero-score-val ${scoreClass(selected.score)}`;
     $("heroMemberSub").textContent = `+${cp} lượt cộng · −${cn} lượt trừ`;
 
-    const makeCardHtml = (m, idx, tilt, arcY) => {
-      const mRank = sorted.findIndex((x) => x.id === m.id) + 1;
-      const active = m.id === selected.id ? "active" : "";
-      const dur = (4.2 + (idx % 4) * 0.45).toFixed(2);
-      const delay = ((idx % 5) * -0.7).toFixed(2);
-      return `
-        <button class="float-card ${active}" type="button" data-member-id="${m.id}" style="--tilt: ${tilt}deg; --arc-y: ${arcY}px; --float-dur: ${dur}s; --float-delay: ${delay}s">
-          <div class="float-rank">#${String(mRank).padStart(2, "0")}</div>
-          <div class="float-name">${escapeHtml(m.name)}</div>
-          <div class="float-score ${scoreClass(m.score)}">${fmtSigned(m.score)} đ</div>
-        </button>
-      `;
-    };
+    animateHeroScore(selected.score);
 
-    const others = d.members.filter((m) => m.id !== selected.id);
-    const half = Math.ceil(others.length / 2);
-    const leftMembers = others.slice(0, half).slice(0, 2);
-    const rightMembers = others.slice(half).slice(0, 2);
-    const leftTilts = [-11, -5];
-    const leftY = [22, -6];
-    const rightTilts = [5, 11];
-    const rightY = [-6, 22];
-
-    $("heroArcLeft").innerHTML = leftMembers
-      .map((m, i) => makeCardHtml(m, i, leftTilts[i % leftTilts.length], leftY[i % leftY.length]))
-      .join("");
-    $("heroArcRight").innerHTML = rightMembers
-      .map((m, i) => makeCardHtml(m, i, rightTilts[i % rightTilts.length], rightY[i % rightY.length]))
-      .join("");
-
-    // Mobile deck + overflow members if >5
-    const mobileTilts = [-5, 3, -4, 5, -3, 4];
-    const deck = $("heroFloatingCards");
-    deck.innerHTML = d.members
-      .map((m, idx) => makeCardHtml(m, idx, mobileTilts[idx % mobileTilts.length], 0))
-      .join("");
-
-    document.querySelectorAll(".float-card").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.selectedMemberId = Number(btn.dataset.memberId);
-        renderHeroStage();
-        renderScoreboard();
-      });
+    // Sync active dot & scoreboard row highlight
+    document.querySelectorAll("#wheelDots .wheel-dot").forEach((dot, i) => {
+      dot.classList.toggle("active", i === idx);
+    });
+    document.querySelectorAll("#memberList .member-row").forEach((row) => {
+      row.classList.toggle("selected-row", Number(row.dataset.memberId) === selected.id);
     });
   }
 
+  function updateWheelVisuals(forceHero = false) {
+    const d = state.data;
+    if (!d || !d.members.length) return;
+    const n = d.members.length;
+    const stageW = $("wheelStage").clientWidth || 760;
+    const isMobile = stageW < 640;
+
+    // Circular arc geometry tuned for both mobile & desktop
+    const radiusX = isMobile ? Math.min(stageW * 0.62, 235) : Math.min(stageW * 0.44, 380);
+    const stepAngle = isMobile ? 0.64 : 0.56;
+    const arcDrop = isMobile ? 68 : 96;
+    const tiltDeg = isMobile ? 11 : 10;
+
+    wheel.cardNodes.forEach((node, i) => {
+      const diff = wrapDelta(i - wheel.pos, n);
+      const absD = Math.abs(diff);
+      const theta = diff * stepAngle;
+
+      // Circular arc x, y, tilt
+      const x = Math.sin(theta) * radiusX;
+      const y = (1 - Math.cos(theta)) * arcDrop + (absD < 1 ? (1 - absD) * 10 : 0);
+      const rot = diff * tiltDeg;
+
+      // Smoothly emerge from behind center pedestal (absD 0 -> 1) and fade on back of circle (absD > 2.2)
+      let opacity = 1;
+      let scale = 1;
+      if (absD < 0.75) {
+        opacity = Math.max(0, (absD - 0.18) / 0.57);
+        scale = 0.72 + (absD / 0.75) * 0.28;
+      } else {
+        scale = Math.max(0.76, 1 - (absD - 1) * 0.1);
+        opacity = absD > 2.15 ? Math.max(0, 1 - (absD - 2.15) * 2.2) : 1;
+      }
+
+      const z = Math.round(50 - absD * 10);
+      node.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${rot.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
+      node.style.opacity = opacity.toFixed(3);
+      node.style.zIndex = String(z);
+      node.style.pointerEvents = opacity > 0.35 ? "auto" : "none";
+    });
+
+    // Subtle parallax on matcha hills as you spin the wheel
+    const hillShift = Math.sin(wheel.pos * 0.6) * 22;
+    const hills = $("heroHills");
+    if (hills) {
+      hills.style.transform = `translate3d(${(-hillShift).toFixed(1)}px, 0, 0)`;
+    }
+
+    const nearest = wrapIndex(Math.round(wheel.pos), n);
+    if (forceHero || nearest !== wheel.activeIndex) {
+      wheel.activeIndex = nearest;
+      updateHeroContent(nearest, !forceHero);
+    }
+  }
+
+  function startWheelLoop() {
+    if (wheel.rafId) return;
+    const tick = () => {
+      if (wheel.dragging) {
+        wheel.rafId = null;
+        return;
+      }
+      // Spring-damper physics toward wheel.target
+      const force = (wheel.target - wheel.pos) * 0.16;
+      wheel.vel = (wheel.vel + force) * 0.74;
+      wheel.pos += wheel.vel;
+
+      updateWheelVisuals(false);
+
+      if (Math.abs(wheel.target - wheel.pos) < 0.002 && Math.abs(wheel.vel) < 0.002) {
+        wheel.pos = wheel.target;
+        wheel.vel = 0;
+        // Keep wheel.pos normalized cleanly when resting
+        const n = state.data?.members?.length || 1;
+        wheel.pos = wrapIndex(Math.round(wheel.pos), n);
+        wheel.target = wheel.pos;
+        updateWheelVisuals(false);
+        wheel.rafId = null;
+        return;
+      }
+      wheel.rafId = requestAnimationFrame(tick);
+    };
+    wheel.rafId = requestAnimationFrame(tick);
+  }
+
+  function bindWheelInteractions() {
+    const stage = $("wheelStage");
+
+    stage.addEventListener("pointerdown", (e) => {
+      if (e.target.closest("button.wheel-nav, #btnHeroAddNote")) return;
+      if (!state.data || state.data.members.length <= 1) return;
+      wheel.dragging = true;
+      wheel.dragMoved = false;
+      wheel.pointerId = e.pointerId;
+      wheel.startX = e.clientX;
+      wheel.lastX = e.clientX;
+      wheel.lastTime = performance.now();
+      wheel.startPos = wheel.pos;
+      wheel.vel = 0;
+      if (wheel.rafId) {
+        cancelAnimationFrame(wheel.rafId);
+        wheel.rafId = null;
+      }
+    });
+
+    window.addEventListener("pointermove", (e) => {
+      if (!wheel.dragging || e.pointerId !== wheel.pointerId) return;
+      const dx = e.clientX - wheel.startX;
+      if (!wheel.dragMoved && Math.abs(dx) > 7) {
+        wheel.dragMoved = true;
+        stage.classList.add("is-dragging");
+      }
+      if (!wheel.dragMoved) return;
+
+      const stageW = stage.clientWidth || 760;
+      const pxPerCard = stageW < 640 ? 105 : 145;
+      const now = performance.now();
+      const dt = Math.max(8, now - wheel.lastTime);
+      const stepDx = e.clientX - wheel.lastX;
+
+      wheel.pos = wheel.startPos - dx / pxPerCard;
+      wheel.vel = -(stepDx / pxPerCard) * (16 / dt);
+      wheel.lastX = e.clientX;
+      wheel.lastTime = now;
+
+      updateWheelVisuals(false);
+    });
+
+    const endDrag = (e) => {
+      if (!wheel.dragging || e.pointerId !== wheel.pointerId) return;
+      wheel.dragging = false;
+      wheel.pointerId = null;
+      stage.classList.remove("is-dragging");
+
+      if (wheel.dragMoved) {
+        // Momentum throw + snap to circular slot
+        const momentum = Math.max(-2.4, Math.min(2.4, wheel.vel * 6.5));
+        wheel.target = Math.round(wheel.pos + momentum);
+        startWheelLoop();
+        setTimeout(() => { wheel.dragMoved = false; }, 60);
+      }
+    };
+
+    window.addEventListener("pointerup", endDrag);
+    window.addEventListener("pointercancel", endDrag);
+
+    // Trackpad horizontal wheel support
+    let wheelThrottle = 0;
+    stage.addEventListener("wheel", (e) => {
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) > 12) {
+        e.preventDefault();
+        const now = performance.now();
+        if (now - wheelThrottle > 220) {
+          wheelThrottle = now;
+          spinWheelByStep(e.deltaX > 0 ? 1 : -1);
+        }
+      }
+    }, { passive: false });
+
+    $("btnWheelPrev").addEventListener("click", () => spinWheelByStep(-1));
+    $("btnWheelNext").addEventListener("click", () => spinWheelByStep(1));
+
+    window.addEventListener("keydown", (e) => {
+      if (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+      if (e.key === "ArrowLeft") spinWheelByStep(-1);
+      else if (e.key === "ArrowRight") spinWheelByStep(1);
+    });
+
+    window.addEventListener("resize", () => {
+      updateWheelVisuals(false);
+      moveTabIndicator();
+    });
+  }
+
+  /* ====== Scoreboard / Logs / Stats / Forum ====== */
   function renderScoreboard() {
     const d = state.data;
     const todayMs = startOfTodayMs();
@@ -434,7 +712,7 @@
 
       const selectedCls = m.id === state.selectedMemberId ? "selected-row" : "";
       return `
-        <div class="member-row ${selectedCls}" data-member-id="${m.id}">
+        <div class="member-row ${selectedCls}" data-member-id="${m.id}" style="--i:${idx}">
           <div class="rank-num">${String(idx + 1).padStart(2, "0")}</div>
           <div class="member-main">
             <div class="member-name">${escapeHtml(m.name)}</div>
@@ -447,9 +725,9 @@
 
     container.querySelectorAll(".member-row").forEach((row) => {
       row.addEventListener("click", () => {
-        state.selectedMemberId = Number(row.dataset.memberId);
-        renderHeroStage();
-        renderScoreboard();
+        const mId = Number(row.dataset.memberId);
+        const targetIdx = d.members.findIndex((x) => x.id === mId);
+        if (targetIdx >= 0) spinWheelToIndex(targetIdx);
       });
     });
   }
@@ -489,12 +767,12 @@
       return;
     }
 
-    container.innerHTML = filtered.slice(0, 200).map((l) => {
+    container.innerHTML = filtered.slice(0, 200).map((l, idx) => {
       const deltaBadge = l.noteOnly
         ? `<span class="pill">${l.delta ? `Ghi chú ${fmtSigned(l.delta)}` : "Ghi chú"}</span>`
         : `<div class="log-delta ${l.delta > 0 ? "score-pos" : "score-neg"}">${fmtSigned(l.delta)}</div>`;
       return `
-      <div class="log-row">
+      <div class="log-row" style="--i:${idx}">
         <div class="log-main">
           <div class="log-title"><strong>${escapeHtml(l.memberName)}</strong> · ${escapeHtml(l.reason)}</div>
           <div class="log-time">${escapeHtml(l.createdAt)}</div>
@@ -550,18 +828,18 @@
     $("divergingChart").innerHTML = sorted.map((m, idx) => {
       const pct = Math.min(50, (Math.abs(m.score) / maxAbs) * 50);
       const barStyle = m.score > 0
-        ? `left:50%;width:${pct}%;background:var(--pos);`
+        ? `left:50%;width:${pct}%;background:var(--pos);transform-origin:left;`
         : m.score < 0
-        ? `right:50%;width:${pct}%;background:var(--neg);`
+        ? `right:50%;width:${pct}%;background:var(--neg);transform-origin:right;`
         : `display:none;`;
       return `
-        <div class="chart-row">
+        <div class="chart-row" style="--i:${idx}">
           <div class="chart-head">
             <span>${idx + 1}. ${escapeHtml(m.name)}</span>
             <span class="score ${scoreClass(m.score)}">${fmtSigned(m.score)} đ</span>
           </div>
           <div class="chart-track">
-            <div class="chart-bar" style="${barStyle}"></div>
+            <div class="chart-bar" style="${barStyle}--i:${idx}"></div>
             <div class="chart-axis"></div>
           </div>
         </div>
@@ -599,7 +877,11 @@
               </div>
               <strong class="${scoreClass(w.totalScore)}">${fmtSigned(w.totalScore)} đ</strong>
             </div>
-            <div class="week-members">${lines}</div>
+            <div class="week-members-wrap">
+              <div class="week-members">
+                <div class="week-members-inner">${lines}</div>
+              </div>
+            </div>
           </div>
         `;
       }).join("");
@@ -661,6 +943,7 @@
         btn.classList.add("active");
         btn.setAttribute("aria-selected", "true");
         $(`tab-${btn.dataset.tab}`).classList.add("active");
+        moveTabIndicator();
       });
     });
 
@@ -883,7 +1166,7 @@
       return;
     }
 
-    listEl.innerHTML = items.map((post) => {
+    listEl.innerHTML = items.map((post, idx) => {
       const badge = post.isAdmin ? `<span class="pill accent">Admin</span>` : `<span class="pill">Thành viên</span>`;
       const pinBadge = post.pinned ? `<span class="pill pos">Ghim</span>` : "";
       const ghBadge = post.source === "github" ? `<span class="pill">GitHub #${post.issueNumber}</span>` : "";
@@ -910,7 +1193,7 @@
             : "");
 
       return `
-        <article class="forum-card">
+        <article class="forum-card" style="--i:${idx}">
           <div class="forum-card-head">
             <div>
               <h3 class="forum-title">${escapeHtml(post.title)}</h3>
@@ -1117,7 +1400,9 @@
   initTheme();
   initAdminSession();
   bindEvents();
+  bindWheelInteractions();
   bindForumEvents();
+  requestAnimationFrame(moveTabIndicator);
   loadLiveJson();
   loadForumData();
 })();

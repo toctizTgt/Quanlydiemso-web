@@ -7,25 +7,35 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=20261208d" />
+  <link rel="stylesheet" href="./styles.css?v=20261208e" />
 </head>
 <body>
   <div class="canvas-frame">
     <div class="outer-meta">
-      <span class="outer-tag">SỔ ĐIỂM TRỰC TUYẾN</span>
-      <span class="outer-plus">+</span>
+      <span class="outer-tag"><span class="live-dot" aria-hidden="true"></span>SỔ ĐIỂM TRỰC TUYẾN</span>
+      <span class="outer-plus" id="outerPlus" aria-hidden="true">+</span>
       <span class="outer-tag" id="syncStatus">Đang tải...</span>
     </div>
 
     <div class="app-shell">
-      <!-- Kumo-inspired Matcha Hero Frame -->
+      <!-- Kumo-inspired Interactive Matcha Hero Frame -->
       <section class="hero-stage" aria-label="Tiêu điểm thành viên">
-        <!-- Layered Matcha Hills SVG backdrop -->
-        <svg class="hero-hills" viewBox="0 0 1200 220" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M0,180 Q180,95 360,150 T720,130 T1050,155 L1200,140 L1200,220 L0,220 Z" fill="#465f29" opacity="0.55" />
-          <path d="M0,195 Q240,120 480,165 T920,125 L1200,175 L1200,220 L0,220 Z" fill="#5e7834" opacity="0.6" />
-          <path d="M360,220 Q600,65 840,220 Z" fill="#6f8a3d" opacity="0.72" />
-          <path d="M0,220 Q280,145 580,205 T1200,185 L1200,220 Z" fill="#2b3d18" opacity="0.85" />
+        <!-- Ambient Floating Matcha Motes -->
+        <div class="ambient-motes" aria-hidden="true">
+          <span class="mote" style="--x:12%;--d:7s;--dl:-1s;--s:6px"></span>
+          <span class="mote" style="--x:28%;--d:9s;--dl:-3s;--s:4px"></span>
+          <span class="mote" style="--x:45%;--d:8s;--dl:-5s;--s:5px"></span>
+          <span class="mote" style="--x:64%;--d:10s;--dl:-2s;--s:7px"></span>
+          <span class="mote" style="--x:80%;--d:7.5s;--dl:-4s;--s:4px"></span>
+          <span class="mote" style="--x:91%;--d:8.5s;--dl:-6s;--s:5px"></span>
+        </div>
+
+        <!-- Layered Matcha Hills SVG backdrop with parallax -->
+        <svg class="hero-hills" id="heroHills" viewBox="0 0 1200 220" preserveAspectRatio="none" aria-hidden="true">
+          <path class="hill-layer hill-1" d="M-80,180 Q180,90 360,150 T720,125 T1060,152 L1280,136 L1280,220 L-80,220 Z" fill="#465f29" opacity="0.55" />
+          <path class="hill-layer hill-2" d="M-80,195 Q240,115 480,165 T920,120 L1280,175 L1280,220 L-80,220 Z" fill="#5e7834" opacity="0.62" />
+          <path class="hill-layer hill-3" d="M320,220 Q600,62 880,220 Z" fill="#6f8a3d" opacity="0.74" />
+          <path class="hill-layer hill-4" d="M-80,220 Q280,145 580,205 T1280,185 L1280,220 Z" fill="#2b3d18" opacity="0.88" />
         </svg>
 
         <header class="topbar">
@@ -34,10 +44,12 @@
           </div>
 
           <div class="pill-dock">
-            <button class="dock-btn" id="btnRefresh" type="button" title="Tải lại dữ liệu từ Web">Làm mới</button>
+            <button class="dock-btn" id="btnRefresh" type="button" title="Tải lại dữ liệu từ Web">
+              <span class="refresh-icon" id="refreshIcon" aria-hidden="true">↻</span> Làm mới
+            </button>
             <label class="dock-btn admin-only" id="btnImportJson" for="jsonFileInput" title="Nhập file .json từ điện thoại (Admin)" hidden>Nhập JSON</label>
             <input id="jsonFileInput" type="file" accept=".json,application/json" hidden />
-            <button class="dock-btn" id="btnThemeToggle" type="button" title="Đổi chế độ hiển thị">Sáng</button>
+            <button class="dock-btn" id="btnThemeToggle" type="button" title="Đổi chế độ hiển thị">Tối</button>
             <button class="dock-btn dock-btn-accent" id="btnAdminAuth" type="button">Admin</button>
           </div>
 
@@ -46,32 +58,38 @@
           </div>
         </header>
 
-        <div class="hero-showcase">
-          <!-- Left Arc Cards (Desktop) -->
-          <div class="arc-side arc-left" id="heroArcLeft"></div>
+        <!-- Unified Draggable Circular Wheel Stage -->
+        <div class="wheel-stage" id="wheelStage" aria-label="Kéo vuốt vòng tròn để đổi thành viên">
+          <div class="wheel-orbit-ring" aria-hidden="true"></div>
+
+          <button class="wheel-nav wheel-prev" id="btnWheelPrev" type="button" aria-label="Thành viên trước">‹</button>
+          <button class="wheel-nav wheel-next" id="btnWheelNext" type="button" aria-label="Thành viên tiếp theo">›</button>
+
+          <!-- Orbiting Circular Member Cards -->
+          <div class="wheel-track" id="wheelTrack"></div>
 
           <!-- Central Hero Pedestal -->
           <div class="hero-center" id="heroCenter">
-            <div class="hero-capsule">
+            <div class="hero-capsule" id="heroCapsule">
               <div class="hero-kicker" id="heroKicker">HẠNG 01 · DẪN ĐẦU</div>
               <h1 class="hero-member-name" id="heroMemberName">Đang tải...</h1>
               <div class="hero-pills" id="heroMemberPills"></div>
               <div class="hero-sub-meta" id="heroMemberSub">+0 cộng · −0 trừ</div>
             </div>
 
-            <div class="hero-score-card">
+            <div class="hero-score-card" id="heroScoreCard">
+              <div class="score-sheen" aria-hidden="true"></div>
               <div class="hero-score-val" id="heroMemberScore">0 đ</div>
               <div class="hero-score-tag">ĐIỂM HIỆN TẠI</div>
               <button class="btn-hero-note admin-only" id="btnHeroAddNote" type="button" hidden>+ Ghi chú</button>
             </div>
           </div>
-
-          <!-- Right Arc Cards (Desktop) -->
-          <div class="arc-side arc-right" id="heroArcRight"></div>
         </div>
 
-        <!-- Mobile / Full Member Floating Deck -->
-        <div class="floating-deck" id="heroFloatingCards" aria-label="Chọn thành viên"></div>
+        <div class="wheel-hint-row">
+          <div class="wheel-dots" id="wheelDots" aria-hidden="true"></div>
+          <span class="swipe-hint">↔ Kéo hoặc vuốt vòng tròn để chuyển thành viên</span>
+        </div>
 
         <div class="hero-footer">
           <h2 class="hero-headline" id="heroHeadline">Chọn thành viên tổ 6</h2>
@@ -88,11 +106,12 @@
 
       <!-- Functional Workspace -->
       <div class="workspace-card">
-        <nav class="tabs" role="tablist">
+        <nav class="tabs" id="tabsNav" role="tablist">
           <button class="tab active" data-tab="scoreboard" role="tab" aria-selected="true">Bảng điểm</button>
           <button class="tab" data-tab="logs" role="tab" aria-selected="false">Nhật ký <span class="tab-count" id="logsCount">0</span></button>
           <button class="tab" data-tab="stats" role="tab" aria-selected="false">Thống kê</button>
           <button class="tab" data-tab="forum" role="tab" aria-selected="false">Diễn đàn <span class="tab-count" id="forumCount">0</span></button>
+          <span class="tab-indicator" id="tabIndicator" aria-hidden="true"></span>
         </nav>
 
         <main>
@@ -135,19 +154,19 @@
           <!-- Tab 3: Stats -->
           <section id="tab-stats" class="tab-panel">
             <div class="kpi-grid">
-              <div class="kpi-item">
+              <div class="kpi-item" style="--i:0">
                 <div class="kpi-label">Tổng điểm</div>
                 <div class="kpi-value" id="kpiTotal">0 đ</div>
               </div>
-              <div class="kpi-item">
+              <div class="kpi-item" style="--i:1">
                 <div class="kpi-label">Trung bình</div>
                 <div class="kpi-value" id="kpiAvg">0.0 đ</div>
               </div>
-              <div class="kpi-item">
+              <div class="kpi-item" style="--i:2">
                 <div class="kpi-label">Dẫn đầu</div>
                 <div class="kpi-value" id="kpiTop">—</div>
               </div>
-              <div class="kpi-item">
+              <div class="kpi-item" style="--i:3">
                 <div class="kpi-label">Lượt cộng / trừ</div>
                 <div class="kpi-value" id="kpiTurns">+0 / −0</div>
               </div>
@@ -205,7 +224,7 @@
   <div id="adminLoginModal" class="modal-backdrop" hidden>
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="adminModalTitle">
       <h3 id="adminModalTitle" class="modal-title">Đăng nhập Admin</h3>
-      <p class="modal-desc">Nhập GitHub Token có quyền ghi vào repo <code>toctizTgt/Quanlydiemso-web</code> để thêm hoặc xóa log trực tiếp trên Web.</p>
+      <p class="modal-desc">Nhập GitHub Token có quyền ghi vào repo <code>toctizTgt/Quanlydiemso-web</code> để thêm/xóa log và nhập JSON.</p>
       <label class="field-label" for="adminTokenInput">GitHub Token</label>
       <input id="adminTokenInput" class="input full-width" type="password" placeholder="github_pat_..." autocomplete="off" />
       <label class="checkbox-row">
@@ -292,6 +311,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./app.js?v=20261208d"></script>
+  <script src="./app.js?v=20261208e"></script>
 </body>
 </html>
