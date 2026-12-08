@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=20261208c" />
 </head>
 <body>
   <div class="canvas-frame">
@@ -18,8 +18,16 @@
     </div>
 
     <div class="app-shell">
-      <!-- Kumo-inspired Interactive Matcha Hero Frame -->
+      <!-- Kumo-inspired Matcha Hero Frame -->
       <section class="hero-stage" aria-label="Tiêu điểm thành viên">
+        <!-- Layered Matcha Hills SVG backdrop -->
+        <svg class="hero-hills" viewBox="0 0 1200 220" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0,180 Q180,95 360,150 T720,130 T1050,155 L1200,140 L1200,220 L0,220 Z" fill="#465f29" opacity="0.55" />
+          <path d="M0,195 Q240,120 480,165 T920,125 L1200,175 L1200,220 L0,220 Z" fill="#5e7834" opacity="0.6" />
+          <path d="M360,220 Q600,65 840,220 Z" fill="#6f8a3d" opacity="0.72" />
+          <path d="M0,220 Q280,145 580,205 T1200,185 L1200,220 Z" fill="#2b3d18" opacity="0.85" />
+        </svg>
+
         <header class="topbar">
           <div class="topbar-left">
             <span class="brand-serif" id="groupName">tổ 6</span>
@@ -30,7 +38,7 @@
             <label class="dock-btn" for="jsonFileInput" title="Nhập file .json từ điện thoại">Nhập JSON</label>
             <input id="jsonFileInput" type="file" accept=".json,application/json" hidden />
             <button class="dock-btn" id="btnThemeToggle" type="button" title="Đổi chế độ hiển thị">Sáng</button>
-            <button class="dock-btn dock-btn-accent" id="btnAdminAuth" type="button">Đăng nhập Admin</button>
+            <button class="dock-btn dock-btn-accent" id="btnAdminAuth" type="button">Admin</button>
           </div>
 
           <div class="topbar-right">
@@ -38,31 +46,42 @@
           </div>
         </header>
 
-        <div class="hero-body">
+        <div class="hero-showcase">
+          <!-- Left Arc Cards (Desktop) -->
+          <div class="arc-side arc-left" id="heroArcLeft"></div>
+
+          <!-- Central Hero Pedestal -->
           <div class="hero-center" id="heroCenter">
-            <div class="hero-kicker" id="heroKicker">HẠNG 01 · DẪN ĐẦU</div>
-            <h1 class="hero-member-name" id="heroMemberName">Thành viên 1</h1>
-            <div class="hero-pills" id="heroMemberPills"></div>
+            <div class="hero-capsule">
+              <div class="hero-kicker" id="heroKicker">HẠNG 01 · DẪN ĐẦU</div>
+              <h1 class="hero-member-name" id="heroMemberName">Đang tải...</h1>
+              <div class="hero-pills" id="heroMemberPills"></div>
+              <div class="hero-sub-meta" id="heroMemberSub">+0 cộng · −0 trừ</div>
+            </div>
 
             <div class="hero-score-card">
               <div class="hero-score-val" id="heroMemberScore">0 đ</div>
-              <div class="hero-score-sub" id="heroMemberSub">Chọn thẻ bên dưới để xem nhanh</div>
-              <button class="btn-hero-note admin-only" id="btnHeroAddNote" type="button" hidden>+ Ghi chú bạn này</button>
+              <div class="hero-score-tag">ĐIỂM HIỆN TẠI</div>
+              <button class="btn-hero-note admin-only" id="btnHeroAddNote" type="button" hidden>+ Ghi chú</button>
             </div>
           </div>
 
-          <div class="floating-deck" id="heroFloatingCards" aria-label="Chọn thành viên"></div>
+          <!-- Right Arc Cards (Desktop) -->
+          <div class="arc-side arc-right" id="heroArcRight"></div>
+        </div>
 
-          <div class="hero-footer">
-            <h2 class="hero-headline" id="heroHeadline">Chọn thành viên để xem điểm</h2>
-            <div class="hero-summary-row">
-              <span>Tổng điểm: <strong id="totalScore">0 đ</strong></span>
-              <span class="dot">·</span>
-              <span id="summaryMeta">0 thành viên</span>
-            </div>
-            <div class="goal-track">
-              <div class="goal-fill" id="goalFill" style="width: 0%"></div>
-            </div>
+        <!-- Mobile / Full Member Floating Deck -->
+        <div class="floating-deck" id="heroFloatingCards" aria-label="Chọn thành viên"></div>
+
+        <div class="hero-footer">
+          <h2 class="hero-headline" id="heroHeadline">Chọn thành viên tổ 6</h2>
+          <div class="hero-summary-row">
+            <span>Tổng điểm: <strong id="totalScore">0 đ</strong></span>
+            <span class="dot">·</span>
+            <span id="summaryMeta">0 thành viên</span>
+          </div>
+          <div class="goal-track">
+            <div class="goal-fill" id="goalFill" style="width: 0%"></div>
           </div>
         </div>
       </section>
@@ -273,6 +292,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./app.js"></script>
+  <script src="./app.js?v=20261208c"></script>
 </body>
 </html>

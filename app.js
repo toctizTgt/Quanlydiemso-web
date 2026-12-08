@@ -87,7 +87,7 @@
   function updateAdminUi() {
     const isAdmin = Boolean(state.adminToken);
     const btn = $("btnAdminAuth");
-    btn.textContent = isAdmin ? "Admin · Đăng xuất" : "Đăng nhập Admin";
+    btn.textContent = isAdmin ? "Admin · Thoát" : "Admin";
     btn.classList.toggle("is-admin", isAdmin);
     document.querySelectorAll(".admin-only").forEach((el) => {
       el.hidden = !isAdmin;
@@ -349,22 +349,42 @@
     scoreEl.className = `hero-score-val ${scoreClass(selected.score)}`;
     $("heroMemberSub").textContent = `+${cp} lượt cộng · −${cn} lượt trừ`;
 
-    const tilts = [-7, -3.5, 2.5, 6.5, -5, 4];
-    const deck = $("heroFloatingCards");
-    deck.innerHTML = d.members.map((m, idx) => {
+    const makeCardHtml = (m, idx, tilt, arcY) => {
       const mRank = sorted.findIndex((x) => x.id === m.id) + 1;
-      const tilt = tilts[idx % tilts.length];
       const active = m.id === selected.id ? "active" : "";
       return `
-        <button class="float-card ${active}" type="button" data-member-id="${m.id}" style="--tilt: ${tilt}deg">
+        <button class="float-card ${active}" type="button" data-member-id="${m.id}" style="--tilt: ${tilt}deg; --arc-y: ${arcY}px">
           <div class="float-rank">#${String(mRank).padStart(2, "0")}</div>
           <div class="float-name">${escapeHtml(m.name)}</div>
           <div class="float-score ${scoreClass(m.score)}">${fmtSigned(m.score)} đ</div>
         </button>
       `;
-    }).join("");
+    };
 
-    deck.querySelectorAll(".float-card").forEach((btn) => {
+    const others = d.members.filter((m) => m.id !== selected.id);
+    const half = Math.ceil(others.length / 2);
+    const leftMembers = others.slice(0, half).slice(0, 2);
+    const rightMembers = others.slice(half).slice(0, 2);
+    const leftTilts = [-11, -5];
+    const leftY = [22, -6];
+    const rightTilts = [5, 11];
+    const rightY = [-6, 22];
+
+    $("heroArcLeft").innerHTML = leftMembers
+      .map((m, i) => makeCardHtml(m, i, leftTilts[i % leftTilts.length], leftY[i % leftY.length]))
+      .join("");
+    $("heroArcRight").innerHTML = rightMembers
+      .map((m, i) => makeCardHtml(m, i, rightTilts[i % rightTilts.length], rightY[i % rightY.length]))
+      .join("");
+
+    // Mobile deck + overflow members if >5
+    const mobileTilts = [-5, 3, -4, 5, -3, 4];
+    const deck = $("heroFloatingCards");
+    deck.innerHTML = d.members
+      .map((m, idx) => makeCardHtml(m, idx, mobileTilts[idx % mobileTilts.length], 0))
+      .join("");
+
+    document.querySelectorAll(".float-card").forEach((btn) => {
       btn.addEventListener("click", () => {
         state.selectedMemberId = Number(btn.dataset.memberId);
         renderHeroStage();
