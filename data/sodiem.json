@@ -14,7 +14,7 @@
     {
       "id": 2,
       "name": "Hương",
-      "score": 30,
+      "score": 40,
       "role": "",
       "badges": [],
       "attendance": ""
@@ -107,15 +107,6 @@
       "reason": "Làm bài \/ Xung phong",
       "created_at": "18:55 10\/12\/2026",
       "timestampMs": 1796903740899
-    },
-    {
-      "id": 72877719409805,
-      "member_id": 2,
-      "member_name": "Hương",
-      "delta": -10,
-      "reason": "Bị nhắc",
-      "created_at": "18:55 10\/12\/2026",
-      "timestampMs": 1796903729417
     },
     {
       "id": 72876802712189,
@@ -350,6 +341,6 @@
     "updatedAt": "19:48 10\/12\/2026",
     "model": "gemini-3.6-flash"
   },
-  "syncedAt": "19:51 10\/12\/2026",
-  "syncedAtMs": 1796907078335
+  "syncedAt": "19:56 10\/12\/2026",
+  "syncedAtMs": 1796907404693
 }
