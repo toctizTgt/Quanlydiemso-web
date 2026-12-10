@@ -6,7 +6,7 @@
     {
       "id": 1,
       "name": "Vy",
-      "score": 50,
+      "score": 60,
       "role": "Tổ trưởng",
       "badges": [],
       "attendance": ""
@@ -14,7 +14,7 @@
     {
       "id": 2,
       "name": "Hương",
-      "score": 50,
+      "score": 30,
       "role": "",
       "badges": [],
       "attendance": ""
@@ -22,7 +22,7 @@
     {
       "id": 4,
       "name": "Cường",
-      "score": 40,
+      "score": 50,
       "role": "Tổ phó",
       "badges": [],
       "attendance": ""
@@ -46,6 +46,51 @@
   ],
   "logs": [
     {
+      "id": 72891656109498,
+      "member_id": 4,
+      "member_name": "Cường",
+      "delta": 10,
+      "reason": "Làm bài \/ Xung phong",
+      "created_at": "18:55 10\/12\/2026",
+      "timestampMs": 1796903743354
+    },
+    {
+      "id": 72889201779882,
+      "member_id": 1,
+      "member_name": "Vy",
+      "delta": 10,
+      "reason": "Làm bài \/ Xung phong",
+      "created_at": "18:55 10\/12\/2026",
+      "timestampMs": 1796903740899
+    },
+    {
+      "id": 72877719409805,
+      "member_id": 2,
+      "member_name": "Hương",
+      "delta": -10,
+      "reason": "Bị nhắc",
+      "created_at": "18:55 10\/12\/2026",
+      "timestampMs": 1796903729417
+    },
+    {
+      "id": 72876802712189,
+      "member_id": 2,
+      "member_name": "Hương",
+      "delta": -10,
+      "reason": "Bị nhắc",
+      "created_at": "18:55 10\/12\/2026",
+      "timestampMs": 1796903728500
+    },
+    {
+      "id": 72876400548805,
+      "member_id": 2,
+      "member_name": "Hương",
+      "delta": 10,
+      "reason": "Làm bài \/ Xung phong",
+      "created_at": "18:55 10\/12\/2026",
+      "timestampMs": 1796903728098
+    },
+    {
       "id": 72752262928567,
       "member_id": 2,
       "member_name": "Hương",
@@ -53,15 +98,6 @@
       "reason": "Làm bài \/ Xung phong",
       "created_at": "18:53 10\/12\/2026",
       "timestampMs": 1796903603960
-    },
-    {
-      "id": 66968108375376,
-      "member_id": 2,
-      "member_name": "Hương",
-      "delta": 10,
-      "reason": "Làm bài \/ Xung phong",
-      "created_at": "16:12 10\/12\/2026",
-      "timestampMs": 1796893968257
     },
     {
       "id": 51763342157931,
@@ -263,6 +299,6 @@
     }
   ],
   "weeks": [],
-  "syncedAt": "18:53 10\/12\/2026",
-  "syncedAtMs": 1796903609545
+  "syncedAt": "18:55 10\/12\/2026",
+  "syncedAtMs": 1796903746124
 }
