@@ -38,13 +38,31 @@
     {
       "id": 6,
       "name": "Khang",
-      "score": 0,
+      "score": -20,
       "role": "",
       "badges": [],
       "attendance": ""
     }
   ],
   "logs": [
+    {
+      "id": 73118658716204,
+      "member_id": 6,
+      "member_name": "Khang",
+      "delta": -10,
+      "reason": "Bị nhắc",
+      "created_at": "18:59 10\/12\/2026",
+      "timestampMs": 1796903970356
+    },
+    {
+      "id": 73118335780511,
+      "member_id": 6,
+      "member_name": "Khang",
+      "delta": -10,
+      "reason": "Bị nhắc",
+      "created_at": "18:59 10\/12\/2026",
+      "timestampMs": 1796903970033
+    },
     {
       "id": 72944697476886,
       "member_id": 1,
@@ -326,6 +344,6 @@
     }
   ],
   "weeks": [],
-  "syncedAt": "18:57 10\/12\/2026",
-  "syncedAtMs": 1796903834797
+  "syncedAt": "18:59 10\/12\/2026",
+  "syncedAtMs": 1796903980116
 }
