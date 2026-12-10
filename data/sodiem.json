@@ -344,6 +344,12 @@
     }
   ],
   "weeks": [],
-  "syncedAt": "18:59 10\/12\/2026",
-  "syncedAtMs": 1796903980116
+  "aiReview": {
+    "strengths": "• Tập thể Tổ 6 có tinh thần học tập rất tích cực, sôi nổi làm bài và xung phong với 25 lượt (+250 điểm).\n• Đã có 4\/5 thành viên đạt điểm dương, giúp cả tổ tích lũy được +170 điểm (tiến gần mục tiêu tuần là 200 điểm).",
+    "weaknesses": "• Hương: Bị trừ -40 điểm (4 lần bị nhắc nhở).\n• Khang: Bị trừ -40 điểm (4 lần bị nhắc nhở).",
+    "updatedAt": "19:48 10\/12\/2026",
+    "model": "gemini-3.6-flash"
+  },
+  "syncedAt": "19:51 10\/12\/2026",
+  "syncedAtMs": 1796907078335
 }
