@@ -2,6 +2,7 @@
   const REPO = "toctizTgt/Quanlydiemso-web";
   const BRANCH = "main";
   const TOKEN_KEY = "sodiem_admin_token";
+  const GEMINI_KEY = "sodiem_gemini_key";
 
   const state = {
     data: null,
@@ -167,7 +168,10 @@
     } else if (state.config.accessLogUrl) {
       loadVisits();
     }
-    if (state.data) renderLogs();
+    if (state.data) {
+      renderAiReview();
+      renderLogs();
+    }
     renderForum();
     renderVisits();
     requestAnimationFrame(moveTabIndicator);
@@ -252,6 +256,9 @@
       })),
       weeks: state.data.weeks
     };
+    if (state.data.aiReview && (state.data.aiReview.strengths || state.data.aiReview.weaknesses)) {
+      payloadObj.aiReview = state.data.aiReview;
+    }
     return pushFileToGitHub("data/sodiem.json", payloadObj, commitMessage);
   }
 
@@ -354,8 +361,39 @@
         timestampMs: Number(l.timestampMs ?? 0),
         noteOnly: Boolean(l.noteOnly)
       })),
-      weeks
+      weeks,
+      aiReview: raw.aiReview && (raw.aiReview.strengths || raw.aiReview.weaknesses)
+        ? {
+            strengths: String(raw.aiReview.strengths || "").trim(),
+            weaknesses: String(raw.aiReview.weaknesses || "").trim(),
+            updatedAt: String(raw.aiReview.updatedAt || "").trim(),
+            model: String(raw.aiReview.model || "").trim()
+          }
+        : null
     };
+  }
+
+  function renderAiReview() {
+    const card = $("aiReviewCard");
+    if (!card || !state.data) return;
+    const rev = state.data.aiReview;
+    const hasReview = Boolean(rev && (rev.strengths || rev.weaknesses));
+    const isAdmin = Boolean(state.adminToken);
+
+    if (!hasReview && !isAdmin) {
+      card.hidden = true;
+      return;
+    }
+
+    card.hidden = false;
+    $("aiReviewMeta").textContent = hasReview && rev.updatedAt ? `Cập nhật ${rev.updatedAt}` : "";
+    $("aiReviewEmpty").hidden = hasReview;
+    $("aiReviewGrid").hidden = !hasReview;
+
+    if (hasReview) {
+      $("aiStrengthsText").textContent = rev.strengths || "• Không có ghi chú thêm.";
+      $("aiWeaknessesText").textContent = rev.weaknesses || "• Chưa ghi nhận thành viên nào bị trừ điểm.";
+    }
   }
 
   function renderAll() {
@@ -382,6 +420,7 @@
     }
 
     buildWheelDom();
+    renderAiReview();
     renderScoreboard();
     renderLogMemberOptions();
     renderLogs();
@@ -912,6 +951,11 @@
       const attPart = m.attendance && m.attendance !== "Có mặt" ? ` - ${m.attendance}` : "";
       lines.push(`${idx + 1}. ${m.name}${rolePart}: ${fmtSigned(m.score)} đ${badgePart}${attPart}`);
     });
+    if (d.aiReview && (d.aiReview.strengths || d.aiReview.weaknesses)) {
+      lines.push("", "NHẬN XÉT TỔ:");
+      if (d.aiReview.strengths) lines.push(`• Ưu điểm:\n${d.aiReview.strengths}`);
+      if (d.aiReview.weaknesses) lines.push(`• Nhược điểm:\n${d.aiReview.weaknesses}`);
+    }
     return lines.join("\n");
   }
 
@@ -1603,12 +1647,211 @@ function doGet(e) {
     });
   }
 
+  function buildAiPromptWeb(d) {
+    const total = d.members.reduce((s, m) => s + m.score, 0);
+    const posLogs = d.logs.filter((l) => !l.noteOnly && l.delta > 0);
+    const posReasonMap = new Map();
+    for (const l of posLogs) {
+      const r = l.reason || "Điểm cộng";
+      const cur = posReasonMap.get(r) || { count: 0, sum: 0 };
+      cur.count += 1;
+      cur.sum += l.delta;
+      posReasonMap.set(r, cur);
+    }
+    const posMembersCount = d.members.filter((m) => m.score > 0).length;
+
+    const negByMember = new Map();
+    for (const l of d.logs) {
+      if (l.noteOnly || l.delta >= 0) continue;
+      const arr = negByMember.get(l.memberId) || [];
+      arr.push(l);
+      negByMember.set(l.memberId, arr);
+    }
+    const penalized = d.members.filter(
+      (m) => negByMember.has(m.id) || m.score < 0 || (m.attendance && m.attendance !== "Có mặt")
+    );
+
+    const lines = [
+      `Bạn là trợ lý tổng hợp thi đua cho ${d.groupName} (${d.members.length} thành viên).`,
+      `Tổng điểm hiện tại: ${fmtSigned(total)} đ (Mục tiêu tuần: ${d.weeklyGoal} đ).`,
+      "",
+      "DỮ LIỆU ƯU ĐIỂM (ĐÃ ẨN DANH, KHÔNG CÓ TÊN CÁ NHÂN):"
+    ];
+    if (!posLogs.length) {
+      lines.push(`- Chưa có lượt cộng điểm nào; có ${posMembersCount}/${d.members.length} bạn giữ điểm dương.`);
+    } else {
+      lines.push(`- Tổng cộng ${posLogs.length} lượt cộng điểm (+${posLogs.reduce((s, l) => s + l.delta, 0)} đ), ${posMembersCount}/${d.members.length} bạn đang có điểm dương.`);
+      for (const [reason, info] of posReasonMap.entries()) {
+        lines.push(`- ${reason}: ${info.count} lượt (+${info.sum} đ)`);
+      }
+    }
+
+    lines.push("", "DỮ LIỆU NHƯỢC ĐIỂM / BỊ TRỪ ĐIỂM (CẦN NÊU TÊN):");
+    if (!penalized.length) {
+      lines.push("- Không có thành viên nào bị trừ điểm hay vắng mặt.");
+    } else {
+      for (const m of penalized) {
+        const mNeg = negByMember.get(m.id) || [];
+        const negSum = mNeg.reduce((s, l) => s + l.delta, 0);
+        const byReason = new Map();
+        for (const l of mNeg) {
+          const r = l.reason || "Lỗi khác";
+          const cur = byReason.get(r) || { count: 0, sum: 0 };
+          cur.count += 1;
+          cur.sum += l.delta;
+          byReason.set(r, cur);
+        }
+        const detail = [...byReason.entries()]
+          .map(([r, info]) => `${r} (${info.count} lần, ${fmtSigned(info.sum)} đ)`)
+          .join(", ") || `Tổng điểm đang âm (${fmtSigned(m.score)} đ)`;
+        const att = m.attendance && m.attendance !== "Có mặt" ? ` | Điểm danh: ${m.attendance}` : "";
+        lines.push(`- ${m.name}: tổng trừ ${fmtSigned(negSum)} đ (${mNeg.length} lượt) — ${detail}${att}`);
+      }
+    }
+
+    lines.push(
+      "",
+      "YÊU CẦU BẮT BUỘC:",
+      '1. Trả về đúng JSON với 2 khóa: "strengths" và "weaknesses" (giá trị là chuỗi tiếng Việt ngắn gọn, mỗi ý xuống dòng bắt đầu bằng "• ").',
+      '2. Mục "strengths" (Ưu điểm): Tổng hợp tinh thần, điểm tốt chung của cả tổ. TUYỆT ĐỐI KHÔNG nêu tên bất kỳ thành viên nào.',
+      '3. Mục "weaknesses" (Nhược điểm): Chỉ rõ TÊN từng thành viên bị trừ điểm hoặc vắng mặt kèm lỗi cụ thể, số lần/số điểm bị trừ. Nếu không có ai bị trừ, ghi "• Chưa ghi nhận thành viên nào bị trừ điểm."'
+    );
+    return lines.join("\n");
+  }
+
+  async function generateAiReviewWeb(apiKey, d) {
+    const prompt = buildAiPromptWeb(d);
+    const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
+    let lastErr = "Không gọi được Gemini API";
+
+    for (const model of models) {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ text: prompt }] }],
+            generationConfig: { temperature: 0.35, responseMimeType: "application/json" }
+          })
+        }
+      );
+
+      if (!res.ok) {
+        const errObj = await res.json().catch(() => ({}));
+        lastErr = errObj?.error?.message || `Lỗi Gemini HTTP ${res.status}`;
+        if (res.status !== 404) throw new Error(lastErr);
+        continue;
+      }
+
+      const payload = await res.json();
+      const rawText = (payload?.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("").trim();
+      const cleaned = rawText.replace(/^```json\s*/i, "").replace(/^```\s*/, "").replace(/```$/, "").trim();
+      const sIdx = cleaned.indexOf("{");
+      const eIdx = cleaned.lastIndexOf("}");
+      if (sIdx >= 0 && eIdx > sIdx) {
+        const parsed = JSON.parse(cleaned.slice(sIdx, eIdx + 1));
+        const toBullets = (v) => Array.isArray(v) ? v.map((x) => String(x).trim()).filter(Boolean).map((x) => (x.startsWith("•") ? x : `• ${x}`)).join("\n") : String(v || "").trim();
+        return {
+          strengths: toBullets(parsed.strengths),
+          weaknesses: toBullets(parsed.weaknesses),
+          updatedAt: formatNowLabel(),
+          model
+        };
+      }
+    }
+    throw new Error(lastErr);
+  }
+
+  function bindAiReviewEvents() {
+    $("btnOpenAiReview").addEventListener("click", () => {
+      if (!state.data) return;
+      $("aiGeminiKeyInput").value = localStorage.getItem(GEMINI_KEY) || "";
+      $("aiStrengthsInput").value = state.data.aiReview?.strengths || "";
+      $("aiWeaknessesInput").value = state.data.aiReview?.weaknesses || "";
+      $("aiReviewModal").hidden = false;
+    });
+
+    $("btnAiCancelWeb").addEventListener("click", () => {
+      $("aiReviewModal").hidden = true;
+    });
+
+    $("btnAiGenerateWeb").addEventListener("click", async () => {
+      if (!state.data) return;
+      const key = $("aiGeminiKeyInput").value.trim();
+      if (!key) {
+        showToast("Vui lòng nhập Gemini API Key");
+        return;
+      }
+      localStorage.setItem(GEMINI_KEY, key);
+      const btn = $("btnAiGenerateWeb");
+      btn.disabled = true;
+      btn.textContent = "Đang tổng hợp...";
+      try {
+        const rev = await generateAiReviewWeb(key, state.data);
+        $("aiStrengthsInput").value = rev.strengths;
+        $("aiWeaknessesInput").value = rev.weaknesses;
+        showToast("Gemini đã tổng hợp xong — bấm Lưu để đẩy lên Web");
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Tạo bằng Gemini";
+      }
+    });
+
+    const saveReviewToWeb = async (reviewObj, commitMsg) => {
+      const nowMs = Date.now();
+      const nowLabel = formatNowLabel(new Date(nowMs));
+      state.data.aiReview = reviewObj;
+      state.data.syncedAt = nowLabel;
+      state.data.syncedAtMs = nowMs;
+      state.sourceLabel = `Admin: ${nowLabel}`;
+      renderAll();
+      await pushDataToGitHub(commitMsg);
+    };
+
+    $("btnAiSaveWeb").addEventListener("click", async () => {
+      if (!state.data) return;
+      const strengths = $("aiStrengthsInput").value.trim();
+      const weaknesses = $("aiWeaknessesInput").value.trim();
+      const btn = $("btnAiSaveWeb");
+      btn.disabled = true;
+      btn.textContent = "Đang lưu...";
+      try {
+        const rev = strengths || weaknesses
+          ? { strengths, weaknesses, updatedAt: formatNowLabel(), model: state.data.aiReview?.model || "gemini-2.5-flash" }
+          : null;
+        await saveReviewToWeb(rev, rev ? "Update AI strengths & weaknesses" : "Clear AI review");
+        $("aiReviewModal").hidden = true;
+        showToast("Đã cập nhật Ưu & Nhược điểm lên Web");
+      } catch (err) {
+        showToast(`Lỗi lưu Web: ${err.message}`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Lưu & Gửi lên Web";
+      }
+    });
+
+    $("btnAiClearWeb").addEventListener("click", async () => {
+      if (!state.data) return;
+      try {
+        await saveReviewToWeb(null, "Clear AI review");
+        $("aiReviewModal").hidden = true;
+        showToast("Đã xóa Ưu & Nhược điểm trên Web");
+      } catch (err) {
+        showToast(`Lỗi lưu Web: ${err.message}`);
+      }
+    });
+  }
+
   initTheme();
   initAdminSession();
   bindEvents();
   bindWheelInteractions();
   bindForumEvents();
   bindVisitEvents();
+  bindAiReviewEvents();
   requestAnimationFrame(moveTabIndicator);
   loadLiveJson();
   loadForumData();

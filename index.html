@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=20261208f" />
+  <link rel="stylesheet" href="./styles.css?v=20261210a" />
 </head>
 <body>
   <div class="canvas-frame">
@@ -118,6 +118,30 @@
         <main>
           <!-- Tab 1: Scoreboard -->
           <section id="tab-scoreboard" class="tab-panel active">
+            <div class="ai-review-card" id="aiReviewCard" hidden>
+              <div class="ai-review-head">
+                <div class="ai-review-title-wrap">
+                  <span class="pill accent">Gemini AI</span>
+                  <h2 class="ai-review-title">Tổng hợp Ưu &amp; Nhược điểm</h2>
+                </div>
+                <div class="ai-review-actions">
+                  <span class="ai-review-meta" id="aiReviewMeta"></span>
+                  <button class="btn-subtle admin-only" id="btnOpenAiReview" type="button" hidden>Tổng hợp / Sửa</button>
+                </div>
+              </div>
+              <div class="ai-review-empty" id="aiReviewEmpty" hidden>Chưa có bản tổng hợp Ưu &amp; Nhược điểm. Bấm <strong>Tổng hợp / Sửa</strong> hoặc đồng bộ từ app điện thoại.</div>
+              <div class="ai-review-grid" id="aiReviewGrid" hidden>
+                <div class="ai-col pos">
+                  <div class="ai-col-title">Ưu điểm (chung cả tổ)</div>
+                  <div class="ai-col-body" id="aiStrengthsText"></div>
+                </div>
+                <div class="ai-col neg">
+                  <div class="ai-col-title">Nhược điểm (cá nhân bị trừ)</div>
+                  <div class="ai-col-body" id="aiWeaknessesText"></div>
+                </div>
+              </div>
+            </div>
+
             <div class="toolbar">
               <input id="memberSearch" class="input" type="search" placeholder="Tìm thành viên..." />
               <select id="sortSelect" class="select" aria-label="Sắp xếp">
@@ -339,8 +363,32 @@
     </div>
   </div>
 
+  <!-- AI Strengths & Weaknesses Modal (Admin) -->
+  <div id="aiReviewModal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="aiReviewModalTitle">
+      <h3 id="aiReviewModalTitle" class="modal-title">Tổng hợp Ưu &amp; Nhược điểm</h3>
+      <p class="modal-desc">Ưu điểm tổng hợp chung cả tổ (không nêu tên cá nhân). Nhược điểm nêu tên thành viên bị trừ điểm.</p>
+      <label class="field-label" for="aiGeminiKeyInput">Gemini API Key (tùy chọn, lưu trên trình duyệt)</label>
+      <div class="modal-row" style="margin-top:0;margin-bottom:10px;">
+        <input id="aiGeminiKeyInput" class="input" type="password" placeholder="AIza..." autocomplete="off" />
+        <button class="btn-subtle" id="btnAiGenerateWeb" type="button">Tạo bằng Gemini</button>
+      </div>
+      <label class="field-label" for="aiStrengthsInput">Ưu điểm (chung cả tổ)</label>
+      <textarea id="aiStrengthsInput" class="input full-width textarea" rows="3" placeholder="• Tinh thần xung phong, làm bài đầy đủ..."></textarea>
+      <label class="field-label" for="aiWeaknessesInput" style="margin-top:10px;">Nhược điểm (nêu tên cá nhân bị trừ)</label>
+      <textarea id="aiWeaknessesInput" class="input full-width textarea" rows="3" placeholder="• Tên thành viên: đi trễ, bị nhắc..."></textarea>
+      <div class="modal-actions" style="justify-content:space-between;">
+        <button class="btn-del-log" id="btnAiClearWeb" type="button">Xóa</button>
+        <div style="display:flex;gap:8px;">
+          <button class="btn-ghost" id="btnAiCancelWeb" type="button">Hủy</button>
+          <button class="btn-primary" id="btnAiSaveWeb" type="button">Lưu &amp; Gửi lên Web</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./app.js?v=20261208f"></script>
+  <script src="./app.js?v=20261210a"></script>
 </body>
 </html>
