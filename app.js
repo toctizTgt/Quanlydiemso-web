@@ -1721,7 +1721,7 @@ function doGet(e) {
 
   async function generateAiReviewWeb(apiKey, d) {
     const prompt = buildAiPromptWeb(d);
-    const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
+    const models = ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.5-flash-lite"];
     let lastErr = "Không gọi được Gemini API";
 
     for (const model of models) {
@@ -1740,12 +1740,12 @@ function doGet(e) {
       if (!res.ok) {
         const errObj = await res.json().catch(() => ({}));
         lastErr = errObj?.error?.message || `Lỗi Gemini HTTP ${res.status}`;
-        if (res.status !== 404) throw new Error(lastErr);
+        if (![404, 429, 500, 503].includes(res.status)) throw new Error(lastErr);
         continue;
       }
 
       const payload = await res.json();
-      const rawText = (payload?.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("").trim();
+      const rawText = (payload?.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || "").join("").trim();
       const cleaned = rawText.replace(/^```json\s*/i, "").replace(/^```\s*/, "").replace(/```$/, "").trim();
       const sIdx = cleaned.indexOf("{");
       const eIdx = cleaned.lastIndexOf("}");
@@ -1820,7 +1820,7 @@ function doGet(e) {
       btn.textContent = "Đang lưu...";
       try {
         const rev = strengths || weaknesses
-          ? { strengths, weaknesses, updatedAt: formatNowLabel(), model: state.data.aiReview?.model || "gemini-2.5-flash" }
+          ? { strengths, weaknesses, updatedAt: formatNowLabel(), model: state.data.aiReview?.model || "gemini-4-hydrogen" }
           : null;
         await saveReviewToWeb(rev, rev ? "Update AI strengths & weaknesses" : "Clear AI review");
         $("aiReviewModal").hidden = true;
