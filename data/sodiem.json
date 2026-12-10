@@ -6,7 +6,7 @@
     {
       "id": 1,
       "name": "Vy",
-      "score": 60,
+      "score": 80,
       "role": "Tổ trưởng",
       "badges": [],
       "attendance": ""
@@ -30,7 +30,7 @@
     {
       "id": 5,
       "name": "Quang",
-      "score": 20,
+      "score": 30,
       "role": "",
       "badges": [],
       "attendance": ""
@@ -45,6 +45,33 @@
     }
   ],
   "logs": [
+    {
+      "id": 72944697476886,
+      "member_id": 1,
+      "member_name": "Vy",
+      "delta": 10,
+      "reason": "Làm bài \/ Xung phong",
+      "created_at": "18:56 10\/12\/2026",
+      "timestampMs": 1796903796395
+    },
+    {
+      "id": 72940436236808,
+      "member_id": 1,
+      "member_name": "Vy",
+      "delta": 10,
+      "reason": "Làm bài \/ Xung phong",
+      "created_at": "18:56 10\/12\/2026",
+      "timestampMs": 1796903792134
+    },
+    {
+      "id": 72938003078962,
+      "member_id": 5,
+      "member_name": "Quang",
+      "delta": 10,
+      "reason": "Làm bài \/ Xung phong",
+      "created_at": "18:56 10\/12\/2026",
+      "timestampMs": 1796903789701
+    },
     {
       "id": 72891656109498,
       "member_id": 4,
@@ -299,6 +326,6 @@
     }
   ],
   "weeks": [],
-  "syncedAt": "18:55 10\/12\/2026",
-  "syncedAtMs": 1796903746124
+  "syncedAt": "18:57 10\/12\/2026",
+  "syncedAtMs": 1796903834797
 }
