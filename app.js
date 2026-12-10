@@ -1721,7 +1721,14 @@ function doGet(e) {
 
   async function generateAiReviewWeb(apiKey, d) {
     const prompt = buildAiPromptWeb(d);
-    const models = ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.5-flash-lite"];
+    const models = [
+      "gemini-4-hydrogen",
+      "gemini-3.8-flash",
+      "gemini-3.6-flash",
+      "gemini-3.5-flash-lite",
+      "gemini-3.1-flash-lite",
+      "gemini-3-flash-preview"
+    ];
     let lastErr = "Không gọi được Gemini API";
 
     for (const model of models) {
@@ -1739,8 +1746,10 @@ function doGet(e) {
 
       if (!res.ok) {
         const errObj = await res.json().catch(() => ({}));
-        lastErr = errObj?.error?.message || `Lỗi Gemini HTTP ${res.status}`;
-        if (![404, 429, 500, 503].includes(res.status)) throw new Error(lastErr);
+        lastErr = res.status === 503
+          ? "Máy chủ Gemini đang quá tải tạm thời (503), thử lại sau ít phút"
+          : (errObj?.error?.message || `Lỗi Gemini HTTP ${res.status}`);
+        if ([400, 401, 403].includes(res.status)) throw new Error(lastErr);
         continue;
       }
 
