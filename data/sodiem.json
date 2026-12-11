@@ -14,7 +14,7 @@
     {
       "id": 2,
       "name": "Hương",
-      "score": 40,
+      "score": 50,
       "role": "",
       "badges": [],
       "attendance": ""
@@ -30,7 +30,7 @@
     {
       "id": 5,
       "name": "Quang",
-      "score": 30,
+      "score": 50,
       "role": "",
       "badges": [],
       "attendance": ""
@@ -38,7 +38,7 @@
     {
       "id": 6,
       "name": "Khang",
-      "score": -20,
+      "score": 0,
       "role": "",
       "badges": [],
       "attendance": ""
@@ -46,22 +46,67 @@
   ],
   "logs": [
     {
-      "id": 73118658716204,
+      "id": 122263464287748,
       "member_id": 6,
       "member_name": "Khang",
       "delta": -10,
       "reason": "Bị nhắc",
-      "created_at": "18:59 10\/12\/2026",
-      "timestampMs": 1796903970356
+      "created_at": "08:38 11\/12\/2026",
+      "timestampMs": 1796953115162
     },
     {
-      "id": 73118335780511,
+      "id": 122262617007133,
       "member_id": 6,
       "member_name": "Khang",
       "delta": -10,
       "reason": "Bị nhắc",
-      "created_at": "18:59 10\/12\/2026",
-      "timestampMs": 1796903970033
+      "created_at": "08:38 11\/12\/2026",
+      "timestampMs": 1796953114315
+    },
+    {
+      "id": 122095429027431,
+      "member_id": 6,
+      "member_name": "Khang",
+      "delta": 10,
+      "reason": "Làm bài \/ Xung phong",
+      "created_at": "08:35 11\/12\/2026",
+      "timestampMs": 1796952947127
+    },
+    {
+      "id": 122088503132661,
+      "member_id": 5,
+      "member_name": "Quang",
+      "delta": 10,
+      "reason": "Làm bài \/ Xung phong",
+      "created_at": "08:35 11\/12\/2026",
+      "timestampMs": 1796952940201
+    },
+    {
+      "id": 121928653015728,
+      "member_id": 2,
+      "member_name": "Hương",
+      "delta": 10,
+      "reason": "Làm bài \/ Xung phong",
+      "created_at": "08:33 11\/12\/2026",
+      "timestampMs": 1796952780351
+    },
+    {
+      "id": 121928212975805,
+      "member_id": 5,
+      "member_name": "Quang",
+      "delta": 10,
+      "reason": "Làm bài \/ Xung phong",
+      "created_at": "08:32 11\/12\/2026",
+      "timestampMs": 1796952779911
+    },
+    {
+      "id": 121921421364651,
+      "member_id": 6,
+      "member_name": "Khang",
+      "delta": 10,
+      "reason": "Làm bài \/ Xung phong",
+      "created_at": "08:32 11\/12\/2026",
+      "timestampMs": 1796952773119
     },
     {
       "id": 72944697476886,
@@ -336,11 +381,11 @@
   ],
   "weeks": [],
   "aiReview": {
-    "strengths": "• Tập thể Tổ 6 có tinh thần học tập rất tích cực, sôi nổi làm bài và xung phong với 25 lượt (+250 điểm).\n• Đã có 4\/5 thành viên đạt điểm dương, giúp cả tổ tích lũy được +170 điểm (tiến gần mục tiêu tuần là 200 điểm).",
-    "weaknesses": "• Hương: Bị trừ -40 điểm (4 lần bị nhắc nhở).\n• Khang: Bị trừ -40 điểm (4 lần bị nhắc nhở).",
-    "updatedAt": "19:48 10\/12\/2026",
-    "model": "gemini-3.6-flash"
+    "strengths": "• Tập thể tổ đạt tổng +230 điểm, hoàn thành vượt mục tiêu tuần (200 điểm).\n• Đa số các bạn (4\/5 thành viên) giữ vững phong độ với điểm số dương.\n• Tinh thần học tập tích cực, cả tổ có 30 lượt làm bài và xung phong phát biểu (+300 điểm).",
+    "weaknesses": "• Hương: bị nhắc nhở 3 lần (trừ 30 điểm).\n• Khang: bị nhắc nhở 4 lần (trừ 40 điểm).",
+    "updatedAt": "08:39 11\/12\/2026",
+    "model": "gemini-4-hydrogen"
   },
-  "syncedAt": "19:56 10\/12\/2026",
-  "syncedAtMs": 1796907404693
+  "syncedAt": "08:40 11\/12\/2026",
+  "syncedAtMs": 1796953204906
 }
